@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}일괄 등록 완료{% endblock %}
+{% block action %}<a class="btn btn-primary" href="{{ url_for('equipment') }}">장비 현황 보기</a>{% endblock %}
+{% block content %}
+<div class="alert alert-success" role="status">[OK] 장비 {{ done|length }}대를 등록했습니다. 대기 상태 장비는 지금부터 예약을 받을 수 있습니다. <a href="{{ url_for('equipment') }}">장비 현황 보기</a></div>
+<div class="table-wrap"><table class="list">
+  <thead><tr><th class="num">행</th><th>장비 코드</th><th>종류</th><th>이름</th><th>위치</th><th>설치일</th><th>상태</th></tr></thead>
+  <tbody>{% for r in done %}<tr>
+    <td data-label="행" class="num">{{ r.row }}</td><td data-label="장비 코드" class="strong"><a href="{{ url_for('equipment_detail', code=r.code) }}">{{ r.code }}</a></td>
+    <td data-label="종류">{{ r.type }}</td><td data-label="이름">{{ r.name }}</td><td data-label="위치">{{ r.location }}</td><td data-label="설치일" class="nw">{{ r.installed }}</td>
+    <td data-label="상태">{{ m.badge(r.status_code) }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

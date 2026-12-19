@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}가동{% endblock %}
+{% block help %}본인의 승인된 예약은 시작 15분 전부터 종료 시각까지 [가동 시작]을 누를 수 있습니다. 작업이 끝나면 [가동 종료]로 웨이퍼 수를 기록하세요.{% endblock %}
+{% block content %}
+<section>
+  <h2>가동 중 · 가동 대기 {{ '(전체)' if role == 'ADMIN' else '(내 예약)' }}</h2>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th class="num">예약</th><th>장비</th><th>신청자</th><th>예약 시간</th><th>목적</th><th>가동 시작</th><th class="act">동작</th></tr></thead>
+    <tbody>
+    {% for r in ready %}
+    <tr>
+      <td data-label="예약" class="num">{{ r.reservation_id }}</td>
+      <td data-label="장비"><b>{{ r.equipment_code }}</b> {{ m.badge(r.equipment_status) }}</td>
+      <td data-label="신청자">{{ r.name }}</td>
+      <td data-label="예약 시간" class="nw">{{ r.start_at|dt }}<span class="sub">~ {{ r.end_at|dt }}</span></td>
+      <td data-label="목적">{{ r.purpose }}</td>
+      <td data-label="가동 시작" class="nw">{{ r.started_at|dt }}</td>
+      <td class="act"><div class="actions">
+        {% if r.user_id == user.user_id and r.started_at %}
+        <a class="btn btn-primary" href="{{ url_for('operation_end_form', rid=r.reservation_id) }}">가동 종료</a>
+        {% elif r.user_id == user.user_id %}
+        {{ m.post_button(url_for('operation_start', rid=r.reservation_id), '가동 시작', 'btn-primary', not r.can_start) }}
+        {% elif r.started_at %}<span class="sub">가동 중 (예약자만 종료)</span>{% endif %}
+      </div>
+      {% if r.user_id == user.user_id and not r.started_at and not r.can_start %}
+      <span class="why">{{ '장비가 ' ~ label(r.equipment_status) ~ ' 상태' if r.equipment_status != 'IDLE' else '시작 15분 전부터 누를 수 있습니다' }}</span>{% endif %}
+      </td>
+    </tr>
+    {% else %}{{ m.empty_row(7, '지금 가동할 예약이 없습니다. 예약이 승인되면 여기에 나타납니다.', None) }}{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>가동 이력</h2>
+  <form method="get" class="card filters" aria-label="가동 이력 검색">
+    {{ m.keep(['size']) }}
+    <div class="field"><label for="f-scope">범위</label><select id="f-scope" name="scope">{{ m.options([('all', '전체'), ('mine', '내 가동')], scope, '') }}</select></div>
+    <div class="field"><label for="f-code">장비</label><select id="f-code" name="code">{{ m.options(codes|zip(codes), request.args.code) }}</select></div>
+    <div class="field"><label for="f-login">사용자 아이디</label><input id="f-login" name="login" value="{{ request.args.login or '' }}"></div>
+    <div class="buttons"><button class="btn btn-primary">검색</button><a class="btn btn-secondary" href="{{ url_for('operations') }}">초기화</a></div>
+  </form>
+  {{ m.list_top(res) }}
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th class="num">가동</th><th>장비</th><th>사용자</th><th>시작</th><th>종료</th><th class="num">시간(h)</th><th class="num">웨이퍼</th><th>결과</th></tr></thead>
+    <tbody>{% for r in res.rows %}<tr>
+      <td data-label="가동" class="num">{{ r.operation_id }}</td><td data-label="장비" class="strong">{{ r.equipment_code }}</td>
+      <td data-label="사용자">{{ r.name }} <span class="sub">{{ r.login_id }}</span></td>
+      <td data-label="시작" class="nw">{{ r.started_at|dt }}</td><td data-label="종료" class="nw">{{ r.ended_at|dt if r.ended_at else '가동 중' }}</td>
+      <td data-label="시간(h)" class="num">{{ r.hours if r.hours is not none else '-' }}</td>
+      <td data-label="웨이퍼" class="num">{{ r.wafer_count if r.wafer_count is not none else '-' }}</td>
+      <td data-label="결과">{{ m.badge(r.result) if r.result else '-' }}</td></tr>
+    {% else %}{{ m.empty_row(8, '조건에 맞는 가동 이력이 없습니다.', url_for('operations')) }}{% endfor %}</tbody>
+  </table></div>
+  {{ m.pager(res) }}
+</section>
+{% endblock %}

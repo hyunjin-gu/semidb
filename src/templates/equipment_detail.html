@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ e.equipment_code }}{% endblock %}
+{% block back %}<a class="back" href="{{ url_for('equipment') }}">← 장비 목록</a>{% endblock %}
+{% block heading %}{{ e.equipment_code }} {{ m.badge(e.status) }}{% endblock %}
+{% block action %}
+{% if e.status in ('DOWN', 'MAINTENANCE') %}<span class="btn btn-primary" aria-disabled="true">예약 신청</span>
+{% else %}<a class="btn btn-primary" href="{{ url_for('reservation_new', code=e.equipment_code) }}">예약 신청</a>{% endif %}
+{% endblock %}
+{% block help %}{% if e.status in ('DOWN', 'MAINTENANCE') %}지금 {{ label(e.status) }} 상태라 예약을 받지 않습니다. 수리가 끝나면 다시 신청할 수 있습니다.{% endif %}{% endblock %}
+{% block content %}
+<div class="card">
+  <dl class="info">
+    <dt>이름</dt><dd>{{ e.name }}</dd>
+    <dt>종류</dt><dd>{{ e.type_name }} ({{ e.type_code }})</dd>
+    <dt>위치</dt><dd>{{ e.location }}</dd>
+    <dt>설치일</dt><dd>{{ e.installed_at }}</dd>
+    <dt>최근 변경</dt><dd>{{ e.updated_at|dt }}</dd>
+  </dl>
+</div>
+
+{% if role in ('ADMIN', 'ENGINEER') %}
+<div class="grid-2" style="margin-bottom:24px">
+  {% if role == 'ADMIN' %}
+  <form method="post" action="{{ url_for('equipment_edit', code=e.equipment_code) }}" class="card">{{ m.hidden(csrf) }}
+    <h2 style="font-size:16px;margin:0 0 12px">정보 수정</h2>
+    <div class="field" style="margin-bottom:12px"><label for="e-name">이름</label><input id="e-name" name="name" value="{{ e.name }}" maxlength="100" required></div>
+    <div class="field"><label for="e-loc">위치</label><input id="e-loc" name="location" value="{{ e.location }}" maxlength="30" required></div>
+    <div class="form-buttons"><button class="btn btn-primary">저장</button></div>
+  </form>
+  {% endif %}
+  <div class="card">
+    <h2 style="font-size:16px;margin:0 0 12px">상태 변경</h2>
+    {% if e.status in ('IDLE', 'DOWN') %}
+    {% set target = 'DOWN' if e.status == 'IDLE' else 'IDLE' %}
+    <form method="post" action="{{ url_for('equipment_status', code=e.equipment_code) }}">{{ m.hidden(csrf) }}
+      <input type="hidden" name="status" value="{{ target }}">
+      <p style="margin:0 0 10px">{{ m.badge(e.status) }} → {{ m.badge(target) }}</p>
+      <div class="field"><label for="s-reason">사유 <span class="req">*</span></label><input id="s-reason" name="reason" maxlength="200" required placeholder="{{ '예: 챔버 압력 이상' if target == 'DOWN' else '예: 부품 교체 완료' }}"></div>
+      <div class="form-buttons">
+        {% if target == 'DOWN' %}<button class="btn btn-danger">고장으로 변경</button>{% else %}<button class="btn btn-primary">대기중으로 복구</button>{% endif %}
+      </div>
+    </form>
+    {% else %}<p class="help" style="margin:0">지금은 {{ label(e.status) }} 상태라 직접 바꿀 수 없습니다. 가동 종료나 유지보수 완료 때 자동으로 바뀝니다.</p>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<section id="today-schedule">
+  <h2>오늘 일정 ({{ today.month }}/{{ today.day }})</h2>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>시간</th><th>구분</th><th>상태</th><th>사용자</th></tr></thead>
+    <tbody>{% for x in today_items %}<tr>
+      <td data-label="시간" class="nw">{{ x.start[5:].replace('T', ' ') }} ~ {{ x.end[5:].replace('T', ' ') if x.end else '완료될 때까지' }}</td>
+      <td data-label="구분">{{ '수리' if x.kind == 'maintenance' else '예약' }} #{{ x.id }}</td>
+      <td data-label="상태">{{ m.badge(x.status) }}</td>
+      <td data-label="사용자">{{ '내 예약' if x.mine else (x.who or '-') }}</td></tr>
+    {% else %}{{ m.empty_row(4, '오늘은 예약·수리 일정이 없습니다.', None) }}{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>예정 예약</h2>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th class="num">번호</th><th>신청자</th><th>시작</th><th>종료</th><th>상태</th><th>목적</th></tr></thead>
+    <tbody>{% for r in upcoming %}<tr><td data-label="번호" class="num">{{ r.reservation_id }}</td><td data-label="신청자">{{ r.name }}</td><td data-label="시작" class="nw">{{ r.start_at|dt }}</td><td data-label="종료" class="nw">{{ r.end_at|dt }}</td><td data-label="상태">{{ m.badge(r.status) }}</td><td data-label="목적">{{ r.purpose }}</td></tr>
+    {% else %}{{ m.empty_row(6, '예정된 예약이 없습니다.', None) }}{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>유지보수 이력</h2>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th class="num">번호</th><th>유형</th><th>내용</th><th>담당</th><th>계획</th><th>실제</th><th>상태</th></tr></thead>
+    <tbody>{% for r in maint %}<tr><td data-label="번호" class="num">{{ r.maintenance_id }}</td><td data-label="유형">{{ MT_TYPE.get(r.maint_type, r.maint_type) }}</td><td data-label="내용">{{ r.description }}</td><td data-label="담당">{{ r.engineer }}</td>
+      <td data-label="계획" class="nw">{{ r.planned_start_at|dt }}<span class="sub">~ {{ r.planned_end_at|dt }}</span></td>
+      <td data-label="실제" class="nw">{% if r.start_at %}{{ r.start_at|dt }}<span class="sub">~ {{ r.end_at|dt if r.end_at else '진행 중' }}</span>{% else %}-{% endif %}</td><td data-label="상태">{{ m.badge(r.status) }}</td></tr>
+    {% else %}{{ m.empty_row(7, '유지보수 이력이 없습니다.', None) }}{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>상태 변경 이력 (최근 90일, 최대 50건)</h2>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>시각</th><th>변경</th><th>변경자</th><th>사유</th></tr></thead>
+    <tbody>{% for r in history %}<tr><td data-label="시각" class="nw">{{ r.changed_at|dt }}</td><td data-label="변경">{{ m.badge(r.old_status) }} → {{ m.badge(r.new_status) }}</td><td data-label="변경자">{{ r.changed_by }}</td><td data-label="사유">{{ r.reason or '-' }}</td></tr>
+    {% else %}{{ m.empty_row(4, '변경 이력이 없습니다.', None) }}{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

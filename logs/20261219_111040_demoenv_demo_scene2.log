@@ -1,0 +1,89 @@
+
+DB 초기화 완료
+TERM environment variable not set.
+━━━ 장면 2. 정상 실행 ━━━
+
+▶ 실행 전 상태: 테이블 행 수
+$ psql -c "SELECT 'reservation' t, count(*) FROM reservation UNION ALL SELECT 'operation_log', count(*) FROM operation_log UNION ALL SELECT 'equipment_status_history', count(*) FROM equipment_status_history"
+  [Enter] 실행             t             | count 
+--------------------------+-------
+ reservation              |  1597
+ operation_log            |  1432
+ equipment_status_history |  2938
+(3 rows)
+
+▶ 사용 가능 장비 조회
+$ EQ_USER=op_kim python src/app.py equip available --from "2026-12-19 20:20" --to "2026-12-19 21:20" --type ETCH
+  [Enter] 실행 코드     종류    이름           위치       상태
+-------  ------  -------------  ---------  ----
+ETCH-01  Etcher  Dry Etcher #1  FAB1-BAY1  IDLE
+ETCH-02  Etcher  Dry Etcher #2  FAB1-BAY1  IDLE
+ETCH-03  Etcher  Dry Etcher #3  FAB1-BAY2  IDLE
+예약 가능 3대
+
+▶ 예약 신청 (장비 행 잠금 → 자격·유지보수·예약 겹침 확인 → PENDING)
+$ EQ_USER=op_kim python src/app.py reserve create ETCH-02 --from "2026-12-19 20:20" --to "2026-12-19 21:20" --purpose '시연 촬영'
+  [Enter] 실행 [OK] 예약 신청: #1598 ETCH-02 2026-12-19 20:20 ~ 2026-12-19 21:20 (PENDING)
+
+▶ DB 확인: 신청 직후 예약 상태
+$ psql -c "SELECT reservation_id, status, reviewed_by, reviewed_at FROM reservation WHERE reservation_id=1598"
+  [Enter] 실행  reservation_id | status  | reviewed_by | reviewed_at 
+----------------+---------+-------------+-------------
+           1598 | PENDING |             | 
+(1 row)
+
+▶ 관리자 승인 (조건부 UPDATE + 처리자·시각 기록) — 예약 #1598
+$ EQ_USER=admin python src/app.py reserve approve 1598
+  [Enter] 실행 [OK] 예약 #1598 승인
+
+▶ 가동 시작 (가동 기록 + 장비 RUNNING + 상태 이력을 한 트랜잭션으로)
+$ EQ_USER=op_kim python src/app.py op start 1598
+  [Enter] 실행 [OK] 가동 시작: 예약 #1598 (가동 #1433, 2026-12-19 20:10) 장비 RUNNING
+
+▶ DB 확인: 예약 상태, ETCH-02 상태
+$ psql -c "SELECT r.reservation_id, r.status, r.reviewed_by, r.reviewed_at FROM reservation r WHERE reservation_id=1598" -c "SELECT equipment_code, status FROM equipment WHERE equipment_code='ETCH-02'"
+  [Enter] 실행  reservation_id |  status  | reviewed_by |          reviewed_at          
+----------------+----------+-------------+-------------------------------
+           1598 | APPROVED |           1 | 2026-12-19 20:10:44.973791+09
+(1 row)
+
+ equipment_code | status  
+----------------+---------
+ ETCH-02        | RUNNING
+(1 row)
+
+▶ 가동 종료 (4개 변경을 원자적으로)
+$ EQ_USER=op_kim python src/app.py op end 1598 --wafers 25
+  [Enter] 실행 [OK] 가동 종료: 예약 #1598 (가동 #1433, 0.00시간, 웨이퍼 25, NORMAL) 장비 IDLE
+
+▶ DB 확인: 예약·가동 기록·장비 상태·상태 이력 + 1단계와 행 수 비교
+$ psql -c "SELECT reservation_id, status FROM reservation WHERE reservation_id=1598" -c "SELECT * FROM operation_log WHERE reservation_id=1598" -c "SELECT equipment_code, status FROM equipment WHERE equipment_code='ETCH-02'" -c "SELECT h.* FROM equipment_status_history h JOIN equipment e USING(equipment_id) WHERE e.equipment_code='ETCH-02' ORDER BY h.changed_at DESC LIMIT 3" -c "SELECT 'reservation' t, 1597 before, count(*) after FROM reservation UNION ALL SELECT 'operation_log', 1432, count(*) FROM operation_log UNION ALL SELECT 'equipment_status_history', 2938, count(*) FROM equipment_status_history"
+  [Enter] 실행  reservation_id |  status   
+----------------+-----------
+           1598 | COMPLETED
+(1 row)
+
+ operation_id | reservation_id |          started_at          |           ended_at           | wafer_count | result | note 
+--------------+----------------+------------------------------+------------------------------+-------------+--------+------
+         1433 |           1598 | 2026-12-19 20:10:45.20352+09 | 2026-12-19 20:10:45.48787+09 |          25 | NORMAL | 
+(1 row)
+
+ equipment_code | status 
+----------------+--------
+ ETCH-02        | IDLE
+(1 row)
+
+ history_id | equipment_id | old_status | new_status | changed_by |          changed_at          |            reason             
+------------+--------------+------------+------------+------------+------------------------------+-------------------------------
+       2940 |            2 | RUNNING    | IDLE       |          5 | 2026-12-19 20:10:45.48787+09 | 가동 종료(예약 #1598, NORMAL)
+       2939 |            2 | IDLE       | RUNNING    |          5 | 2026-12-19 20:10:45.20352+09 | 가동 시작(예약 #1598)
+       2936 |            2 | RUNNING    | IDLE       |          8 | 2026-11-22 22:41:00+09       | 가동 종료 (예약 1590)
+(3 rows)
+
+            t             | before | after 
+--------------------------+--------+-------
+ reservation              |   1597 |  1598
+ operation_log            |   1432 |  1433
+ equipment_status_history |   2938 |  2940
+(3 rows)
+

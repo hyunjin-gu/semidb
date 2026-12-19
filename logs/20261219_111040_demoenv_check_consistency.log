@@ -1,0 +1,86 @@
+OK   queries.sql QRY-01~55 (55개)
+OK   xlsx Query 시트 QRY 번호 = queries.sql
+OK   xlsx SQL 원문 = queries.sql (55건 일치)
+OK   코드에서 쓰이지 않는 QRY: []
+OK   QRY-29는 db.run_transaction이 실행
+OK   xlsx Function 시트 FUNC-01~51 (51개, 번호 연속)
+OK   services.require_role: 코드 [] / xlsx []
+OK   services.fmt: 코드 [] / xlsx []
+OK   services.authenticate: 코드 ['QRY-01'] / xlsx ['QRY-01']
+OK   services.get_active_user: 코드 ['QRY-42'] / xlsx ['QRY-42']
+OK   services.list_users: 코드 ['QRY-40'] / xlsx ['QRY-40']
+OK   services.deactivate_user: 코드 ['QRY-29', 'QRY-39'] / xlsx ['QRY-29', 'QRY-39']
+OK   services.list_equipment_types: 코드 ['QRY-43'] / xlsx ['QRY-43']
+OK   services.get_equipment: 코드 ['QRY-44'] / xlsx ['QRY-44']
+OK   services.update_equipment: 코드 ['QRY-06', 'QRY-29', 'QRY-38'] / xlsx ['QRY-06', 'QRY-29', 'QRY-38']
+OK   services.approve_reservation: 코드 ['QRY-09', 'QRY-12', 'QRY-13', 'QRY-14', 'QRY-29'] / xlsx ['QRY-09', 'QRY-12', 'QRY-13', 'QRY-14', 'QRY-29']
+OK   services.reject_reservation: 코드 ['QRY-12', 'QRY-29', 'QRY-33'] / xlsx ['QRY-12', 'QRY-29', 'QRY-33']
+OK   services.search_reservations: 코드 ['QRY-41'] / xlsx ['QRY-41']
+OK   services.list_upcoming_reservations: 코드 ['QRY-16'] / xlsx ['QRY-16']
+OK   services.list_operable_reservations: 코드 ['QRY-45'] / xlsx ['QRY-45']
+OK   services.list_maintenance: 코드 ['QRY-46'] / xlsx ['QRY-46']
+OK   services.search_equipment_sorted: 코드 ['QRY-03', 'QRY-47'] / xlsx ['QRY-03', 'QRY-47']
+OK   services.search_reservations_sorted: 코드 ['QRY-48'] / xlsx ['QRY-48']
+OK   services.count_usage_history: 코드 ['QRY-49'] / xlsx ['QRY-49']
+OK   services.list_reservable_equipment: 코드 ['QRY-50'] / xlsx ['QRY-50']
+OK   services.get_day_schedule: 코드 ['QRY-44', 'QRY-51'] / xlsx ['QRY-44', 'QRY-51']
+OK   services.parse_equipment_file: 코드 [] / xlsx []
+OK   services.preview_equipment_import: 코드 ['QRY-43', 'QRY-52'] / xlsx ['QRY-43', 'QRY-52']
+OK   services.import_equipment: 코드 ['QRY-05', 'QRY-07', 'QRY-08', 'QRY-29', 'QRY-43', 'QRY-52'] / xlsx ['QRY-05', 'QRY-07', 'QRY-08', 'QRY-29', 'QRY-43', 'QRY-52']
+OK   services.equipment_import_file: 코드 [] / xlsx []
+OK   services.preview_maintenance_cancel: 코드 ['QRY-44', 'QRY-53'] / xlsx ['QRY-44', 'QRY-53']
+OK   services.get_equipment_board: 코드 ['QRY-54'] / xlsx ['QRY-54']
+OK   services.get_timetable: 코드 ['QRY-50', 'QRY-54', 'QRY-55'] / xlsx ['QRY-50', 'QRY-54', 'QRY-55']
+OK   services.py 공개 함수가 모두 Function 시트에 있음 []
+OK   auth.login: 코드 ['QRY-01'] / xlsx ['QRY-01']
+OK   equipment.change_equipment_status: 코드 ['QRY-06', 'QRY-07', 'QRY-08', 'QRY-29'] / xlsx ['QRY-06', 'QRY-07', 'QRY-08', 'QRY-29']
+OK   equipment.find_available_equipment: 코드 ['QRY-04'] / xlsx ['QRY-04']
+OK   equipment.register_equipment: 코드 ['QRY-05', 'QRY-29'] / xlsx ['QRY-05', 'QRY-29']
+OK   equipment.search_equipment: 코드 ['QRY-02', 'QRY-03'] / xlsx ['QRY-02', 'QRY-03']
+OK   maintenance.begin_maintenance: 코드 ['QRY-07', 'QRY-08', 'QRY-10', 'QRY-22', 'QRY-23', 'QRY-29', 'QRY-35'] / xlsx ['QRY-07', 'QRY-08', 'QRY-10', 'QRY-22', 'QRY-23', 'QRY-29', 'QRY-35']
+OK   maintenance.cancel_scheduled_maintenance: 코드 ['QRY-23', 'QRY-29', 'QRY-36'] / xlsx ['QRY-23', 'QRY-29', 'QRY-36']
+OK   maintenance.complete_maintenance: 코드 ['QRY-07', 'QRY-08', 'QRY-23', 'QRY-24', 'QRY-29'] / xlsx ['QRY-07', 'QRY-08', 'QRY-23', 'QRY-24', 'QRY-29']
+OK   maintenance.get_maintenance_history: 코드 ['QRY-25'] / xlsx ['QRY-25']
+OK   maintenance.get_status_history: 코드 ['QRY-26'] / xlsx ['QRY-26']
+OK   maintenance.schedule_maintenance: 코드 ['QRY-06', 'QRY-09', 'QRY-10', 'QRY-22', 'QRY-29', 'QRY-34'] / xlsx ['QRY-06', 'QRY-09', 'QRY-10', 'QRY-22', 'QRY-29', 'QRY-34']
+OK   maintenance.start_maintenance: 코드 ['QRY-06', 'QRY-07', 'QRY-08', 'QRY-10', 'QRY-21', 'QRY-22', 'QRY-29'] / xlsx ['QRY-06', 'QRY-07', 'QRY-08', 'QRY-10', 'QRY-21', 'QRY-22', 'QRY-29']
+OK   operation.end_operation: 코드 ['QRY-07', 'QRY-08', 'QRY-12', 'QRY-13', 'QRY-18', 'QRY-19', 'QRY-29'] / xlsx ['QRY-07', 'QRY-08', 'QRY-12', 'QRY-13', 'QRY-18', 'QRY-19', 'QRY-29']
+OK   operation.get_usage_history: 코드 ['QRY-20'] / xlsx ['QRY-20']
+OK   operation.start_operation: 코드 ['QRY-07', 'QRY-08', 'QRY-12', 'QRY-13', 'QRY-17', 'QRY-29', 'QRY-30'] / xlsx ['QRY-07', 'QRY-08', 'QRY-12', 'QRY-13', 'QRY-17', 'QRY-29', 'QRY-30']
+OK   qualification.grant_qualification: 코드 ['QRY-29', 'QRY-31', 'QRY-37'] / xlsx ['QRY-29', 'QRY-31', 'QRY-37']
+OK   qualification.list_qualifications: 코드 ['QRY-32'] / xlsx ['QRY-32']
+OK   report.get_monthly_type_statistics: 코드 ['QRY-28'] / xlsx ['QRY-28']
+OK   report.get_usage_statistics: 코드 ['QRY-27'] / xlsx ['QRY-27']
+OK   reservation.cancel_reservation: 코드 ['QRY-12', 'QRY-15', 'QRY-29'] / xlsx ['QRY-12', 'QRY-15', 'QRY-29']
+OK   reservation.create_reservation: 코드 ['QRY-06', 'QRY-09', 'QRY-10', 'QRY-11', 'QRY-29', 'QRY-30'] / xlsx ['QRY-06', 'QRY-09', 'QRY-10', 'QRY-11', 'QRY-29', 'QRY-30']
+OK   reservation.list_reservations: 코드 ['QRY-16'] / xlsx ['QRY-16']
+OK   reservation.review_reservation: 코드 ['QRY-09', 'QRY-12', 'QRY-13', 'QRY-14', 'QRY-29', 'QRY-33'] / xlsx ['QRY-09', 'QRY-12', 'QRY-13', 'QRY-14', 'QRY-29', 'QRY-33']
+OK   CLAUDE.md auth.py login: 표 ['QRY-01'] / 코드 ['QRY-01']
+OK   CLAUDE.md equipment.py search_equipment / find_available_equipment: 표 ['QRY-02', 'QRY-03', 'QRY-04'] / 코드 ['QRY-02', 'QRY-03', 'QRY-04']
+OK   CLAUDE.md equipment.py register_equipment / change_equipment_status: 표 ['QRY-05', 'QRY-06', 'QRY-07', 'QRY-08', 'QRY-29'] / 코드 ['QRY-05', 'QRY-06', 'QRY-07', 'QRY-08', 'QRY-29']
+OK   CLAUDE.md qualification.py grant_qualification / list_qualifications: 표 ['QRY-29', 'QRY-31', 'QRY-32', 'QRY-37'] / 코드 ['QRY-29', 'QRY-31', 'QRY-32', 'QRY-37']
+OK   CLAUDE.md reservation.py create_reservation: 표 ['QRY-06', 'QRY-09', 'QRY-10', 'QRY-11', 'QRY-29', 'QRY-30'] / 코드 ['QRY-06', 'QRY-09', 'QRY-10', 'QRY-11', 'QRY-29', 'QRY-30']
+OK   CLAUDE.md reservation.py review_reservation(approve/reject): 표 ['QRY-09', 'QRY-12', 'QRY-13', 'QRY-14', 'QRY-29', 'QRY-33'] / 코드 ['QRY-09', 'QRY-12', 'QRY-13', 'QRY-14', 'QRY-29', 'QRY-33']
+OK   CLAUDE.md reservation.py cancel_reservation / list_reservations: 표 ['QRY-12', 'QRY-15', 'QRY-16', 'QRY-29'] / 코드 ['QRY-12', 'QRY-15', 'QRY-16', 'QRY-29']
+OK   CLAUDE.md operation.py start_operation: 표 ['QRY-07', 'QRY-08', 'QRY-12', 'QRY-13', 'QRY-17', 'QRY-29', 'QRY-30'] / 코드 ['QRY-07', 'QRY-08', 'QRY-12', 'QRY-13', 'QRY-17', 'QRY-29', 'QRY-30']
+OK   CLAUDE.md operation.py end_operation / get_usage_history: 표 ['QRY-07', 'QRY-08', 'QRY-12', 'QRY-13', 'QRY-18', 'QRY-19', 'QRY-20', 'QRY-29'] / 코드 ['QRY-07', 'QRY-08', 'QRY-12', 'QRY-13', 'QRY-18', 'QRY-19', 'QRY-20', 'QRY-29']
+OK   CLAUDE.md maintenance.py start_maintenance(즉시 시작): 표 ['QRY-06', 'QRY-07', 'QRY-08', 'QRY-10', 'QRY-21', 'QRY-22', 'QRY-29'] / 코드 ['QRY-06', 'QRY-07', 'QRY-08', 'QRY-10', 'QRY-21', 'QRY-22', 'QRY-29']
+OK   CLAUDE.md maintenance.py schedule_maintenance / begin_maintenance / cancel_scheduled_maintenance: 표 ['QRY-06', 'QRY-07', 'QRY-08', 'QRY-09', 'QRY-10', 'QRY-22', 'QRY-23', 'QRY-29', 'QRY-34', 'QRY-35', 'QRY-36'] / 코드 ['QRY-06', 'QRY-07', 'QRY-08', 'QRY-09', 'QRY-10', 'QRY-22', 'QRY-23', 'QRY-29', 'QRY-34', 'QRY-35', 'QRY-36']
+OK   CLAUDE.md maintenance.py complete_maintenance: 표 ['QRY-07', 'QRY-08', 'QRY-23', 'QRY-24', 'QRY-29'] / 코드 ['QRY-07', 'QRY-08', 'QRY-23', 'QRY-24', 'QRY-29']
+OK   CLAUDE.md maintenance.py get_maintenance_history / get_status_history: 표 ['QRY-25', 'QRY-26'] / 코드 ['QRY-25', 'QRY-26']
+OK   CLAUDE.md report.py get_usage_statistics / get_monthly_type_statistics: 표 ['QRY-27', 'QRY-28'] / 코드 ['QRY-27', 'QRY-28']
+OK   app.py 명령 23개가 CLAUDE.md CLI에 모두 있음 []
+OK   app.py 명령이 문서(md/xlsx)에 모두 있음 []
+OK   CLAUDE.md: BR-1~10 모두 있음
+OK   md: BR-1~10 모두 있음
+OK   xlsx: BR-1~10 모두 있음
+OK   xlsx Test 시트 TEST-01~33 (번호 연속)
+OK   md 4.7 결과표 TEST 번호 = xlsx (33개)
+OK   xlsx 결과 열: ['통과']
+OK   낡은 표현 없음: DATABASE_URL
+OK   낡은 표현 없음: fab_equipment
+OK   낡은 표현 없음: approved_by
+OK   낡은 표현 없음: :5432
+
+불일치 0 건
+rc=0

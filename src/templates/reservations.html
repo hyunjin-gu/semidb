@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}예약{% endblock %}
+{% block action %}<a class="btn btn-primary" href="{{ url_for('reservation_new') }}">예약 신청</a>{% endblock %}
+{% block help %}{% if scope == 'pending' %}먼저 시작하는 예약부터 보입니다. [승인]은 바로 처리되고, [반려]는 사유를 적어야 합니다.
+{% elif role == 'ADMIN' %}승인 대기 탭에서 신청을 처리합니다. 표 제목을 누르면 정렬됩니다.
+{% else %}내 예약 목록입니다. 승인된 예약은 [가동] 메뉴에서 시작 15분 전부터 가동할 수 있습니다.{% endif %}{% endblock %}
+{% block content %}
+{% if role == 'ADMIN' %}
+<nav class="tabs" aria-label="예약 범위">
+  <a class="{{ 'active' if scope == 'pending' }}" href="{{ url_for('reservations', scope='pending', size=request.args.size) }}">승인 대기{% if pending %}<span class="n">{{ pending }}</span>{% endif %}</a>
+  <a class="{{ 'active' if scope == 'all' }}" href="{{ url_for('reservations', scope='all', size=request.args.size) }}">전체 예약</a>
+  <a class="{{ 'active' if scope == 'mine' }}" href="{{ url_for('reservations', scope='mine', size=request.args.size) }}">내 예약</a>
+</nav>
+{% endif %}
+
+<form method="get" class="card filters" aria-label="예약 검색">
+  <input type="hidden" name="scope" value="{{ scope }}">{{ m.keep(['sort', 'dir', 'size']) }}
+  {% if scope != 'pending' %}<div class="field"><label for="f-status">상태</label><select id="f-status" name="status">{{ m.status_options(statuses, request.args.status) }}</select></div>{% endif %}
+  <div class="field"><label for="f-code">장비</label><select id="f-code" name="code">{{ m.options(codes|zip(codes), request.args.code) }}</select></div>
+  <div class="field"><label for="f-from">시작일부터</label><input id="f-from" type="date" name="from" value="{{ request.args.get('from', '') }}"></div>
+  <div class="field"><label for="f-to">시작일까지</label><input id="f-to" type="date" name="to" value="{{ request.args.get('to', '') }}"></div>
+  <div class="buttons"><button class="btn btn-primary">검색</button><a class="btn btn-secondary" href="{{ url_for('reservations', scope=scope) }}">초기화</a></div>
+</form>
+
+{{ m.list_top(res) }}
+<div class="table-wrap"><table class="list">
+  <thead><tr>
+    {{ m.sort_th('번호', 'id', sort, dir, 'num') }}{{ m.sort_th('장비', 'equipment', sort, dir) }}<th>신청자</th>
+    {{ m.sort_th('예약 시간', 'start', sort, dir) }}{{ m.sort_th('상태', 'status', sort, dir) }}<th>목적 · 사유</th><th>처리자</th><th class="act">동작</th>
+  </tr></thead>
+  <tbody>
+  {% for r in res.rows %}
+  {% set can_review = role == 'ADMIN' and r.status == 'PENDING' %}
+  {% set can_cancel = r.status in ('PENDING', 'APPROVED') and not r.has_log and (role == 'ADMIN' or r.user_id == user.user_id) %}
+  <tr>
+    <td data-label="번호" class="num">{{ r.reservation_id }}</td>
+    <td data-label="장비" class="strong">{{ r.equipment_code }}</td>
+    <td data-label="신청자">{{ r.name }} <span class="sub">{{ r.login_id }}</span></td>
+    <td data-label="예약 시간" class="nw">{{ r.start_at|dt }}<span class="sub">~ {{ r.end_at|dt }}</span></td>
+    <td data-label="상태">{{ m.badge(r.status) }}</td>
+    <td data-label="목적 · 사유">{{ r.purpose }}{% if r.cancel_reason %}<span class="sub">사유: {{ r.cancel_reason }}</span>{% endif %}</td>
+    <td data-label="처리자">{{ r.reviewer or '-' }}</td>
+    <td class="act"><div class="actions">
+      {% if can_review %}
+      {{ m.post_button(url_for('reservation_approve', rid=r.reservation_id), '승인') }}
+      {{ m.confirm_button(url_for('reservation_reject', rid=r.reservation_id), '반려', '예약 %s 반려할까요?' % josa('#%d' % r.reservation_id, '을를'),
+                          '%s · %s · %s 신청. 반려 사유는 신청자에게 보입니다.' % (r.equipment_code, r.start_at|dt, r.name), '반려 사유') }}
+      {% endif %}
+      {% if can_cancel %}
+      {{ m.confirm_button(url_for('reservation_cancel', rid=r.reservation_id), '취소', '예약 %s 취소할까요?' % josa('#%d' % r.reservation_id, '을를'),
+                          '%s · %s. 취소하면 되돌릴 수 없고, 그 시간은 다른 사람이 예약할 수 있게 됩니다.' % (r.equipment_code, r.start_at|dt), '취소 사유') }}
+      {% endif %}
+    </div></td>
+  </tr>
+  {% else %}{{ m.empty_row(8, '승인을 기다리는 예약이 없습니다.' if scope == 'pending' else '조건에 맞는 예약이 없습니다.', url_for('reservations', scope=scope)) }}{% endfor %}
+  </tbody>
+</table></div>
+{{ m.pager(res) }}
+{% endblock %}

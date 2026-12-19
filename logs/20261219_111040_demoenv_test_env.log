@@ -1,0 +1,24 @@
+PASS  .env·PG* 없음: PGUSER·PGDATABASE를 설정하라는 오류(접속 안 함)
+PASS  기본 호스트·포트 127.0.0.1:5433 + 환경변수의 아이디·DB
+PASS  접속 인자에 비밀번호가 없음(libpq가 PGPASSWORD 또는 ~/.pgpass 사용)
+PASS  .env.example: 값이 있는 PGHOST·PGPORT만 들어감(빈 값은 무시)
+PASS  .env.example 그대로면 아이디·DB를 채우라는 오류
+PASS  .env.example에 실제 서버 주소·비밀번호·비밀키 값이 없음
+PASS  이미 있는 환경변수 우선(PGHOST·PGPASSWORD 그대로), 나머지는 .env
+PASS  dotenv 없음 → 간단 파서: export·따옴표·줄끝 주석·'=' 포함 값
+PASS  빈 PGPASSWORD는 넣지 않음(→ ~/.pgpass)
+PASS  목록에 없는 키(EQ_PASSWORD)는 넣지 않음
+PASS  python-dotenv와 간단 파서 결과가 같음
+PASS  pg_env.sh: .env·PG* 없음 → 127.0.0.1:5433 + 설정 안내 후 실패
+PASS  pg_env.sh: PG* 환경변수로 통과
+PASS  pg_env.sh: .env의 PG*만 읽음(따옴표·export 처리, 다른 키는 안 읽음)
+PASS  웹: SECRET_KEY 환경변수(.env와 같은 경로)로 시작
+PASS  웹: SECRET_KEY가 예시 값(change_me)이면 시작 거부
+PASS  데모 ①: .env에 EQ_PASSWORD, 명령줄에 없음 → 로그인 성공
+PASS  데모 ②: .env의 EQ_PASSWORD가 비어 있고 명령줄로 줌 → 로그인 성공(빈 값이 덮지 않음)
+PASS  데모 ③: 둘 다 없음 → 로그인 시도 없이 무엇을 설정할지 안내
+PASS  데모 ④: 이미 설정된 환경변수가 .env보다 우선(틀린 값을 주면 로그인 실패)
+PASS  데모 ⑤: 따옴표 값·줄 끝 주석도 source와 같게 읽음
+
+합계 21건: 통과 21, 실패 0
+rc=0

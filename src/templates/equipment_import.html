@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}장비 일괄 등록{% endblock %}
+{% block back %}<a class="back" href="{{ url_for('equipment') }}">← 장비 목록</a>{% endblock %}
+{% block action %}<a class="btn btn-secondary" href="{{ url_for('equipment_import_template', ext='xlsx' if xlsx else 'csv') }}">양식 내려받기</a>{% endblock %}
+{% block help %}양식에 장비를 한 줄에 한 대씩 적어 올리면, 등록하기 전에 미리보기로 행마다 확인 결과를 보여 줍니다. 한 행이라도 오류가 있으면 아무것도 등록되지 않습니다.{% endblock %}
+{% block content %}
+{% if not xlsx %}<div class="alert alert-info" role="status">이 서버에서는 엑셀(.xlsx)을 읽을 수 없어 CSV(UTF-8)만 받습니다. 엑셀에서 '다른 이름으로 저장 → CSV UTF-8'로 저장해 올려 주세요.</div>{% endif %}
+<form method="post" action="{{ url_for('equipment_import_preview') }}" enctype="multipart/form-data" class="card form">{{ m.hidden(csrf) }}
+  <div class="field"><label for="n-file">파일 <span class="req">*</span></label>
+    <input id="n-file" type="file" name="file" accept="{{ '.xlsx,' if xlsx }}.csv" required style="height:auto;padding:6px">
+    <span class="hint">{{ '엑셀(.xlsx) 또는 ' if xlsx }}CSV(UTF-8), 최대 1MB · {{ max_rows }}행</span></div>
+  <div class="form-buttons"><button class="btn btn-primary">미리보기</button><a class="btn btn-secondary" href="{{ url_for('equipment') }}">취소</a></div>
+</form>
+<section class="card form">
+  <h2 style="font-size:16px;margin:0 0 8px">양식 열</h2>
+  <table class="list">
+    <thead><tr><th>열</th><th>필수</th><th>적는 법</th></tr></thead>
+    <tbody>
+      <tr><td data-label="열" class="strong">장비 코드</td><td data-label="필수">예</td><td data-label="적는 법">20자 이하, 이미 있는 코드·파일 안 중복 불가. 예: ETCH-04</td></tr>
+      <tr><td data-label="열" class="strong">장비 종류 코드</td><td data-label="필수">예</td><td data-label="적는 법">{{ types|map(attribute='type_code')|join(', ') }} 중 하나</td></tr>
+      <tr><td data-label="열" class="strong">초기 상태</td><td data-label="필수">아니요</td><td data-label="적는 법">비우면 대기. 대기 또는 고장만</td></tr>
+      <tr><td data-label="열" class="strong">이름</td><td data-label="필수">예</td><td data-label="적는 법">100자 이하</td></tr>
+      <tr><td data-label="열" class="strong">위치</td><td data-label="필수">예</td><td data-label="적는 법">30자 이하. 예: FAB1-BAY3</td></tr>
+      <tr><td data-label="열" class="strong">설치일</td><td data-label="필수">예</td><td data-label="적는 법">YYYY-MM-DD. 예: 2026-12-18</td></tr>
+    </tbody>
+  </table>
+  <p class="help" style="margin:10px 0 0">양식의 예시 두 줄(SAMPLE-01, SAMPLE-02)은 지우고 올리세요. {% if xlsx %}<a href="{{ url_for('equipment_import_template', ext='csv') }}">CSV 양식</a>도 있습니다.{% endif %}</p>
+</section>
+{% endblock %}

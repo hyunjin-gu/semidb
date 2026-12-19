@@ -1,0 +1,11 @@
+== README 명령 확인 (2026-12-19 11:01:42)
+$ .venv/bin/pip install -r src/requirements.txt  (설치된 버전과 대조만, 네트워크 없이)
+  requirements.txt 패키지 14 개, 불일치: 없음
+$ python src/app.py --help
+  usage: app.py [-h] {equip,qual,reserve,op,maint,stats} ...
+  
+  반도체 제조장비 예약·운영 관리
+  (포트가 이미 사용 중 — 웹 확인 건너뜀)
+$ WEB_PORT=15890 .venv/bin/python src/web.py  (.env의 15817이 사용 중이라 확인용 포트만 바꿈, 5초 뒤 요청 후 종료)
+  GET /login → HTTP 200, /static/app.css → HTTP 200, /static/chart.umd.js → HTTP 200
+  웹 프로세스 종료 (pid 379697)

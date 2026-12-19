@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set type_items = types|map(attribute='type_code')|zip(types|map(attribute='type_name'))|list %}
+{% block title %}장비{% endblock %}
+{% block action %}{% if role == 'ADMIN' %}<div class="actions"><a class="btn btn-secondary" href="{{ url_for('equipment_import') }}">엑셀로 일괄 등록</a><a class="btn btn-primary" href="{{ url_for('equipment_new') }}">장비 등록</a></div>{% endif %}{% endblock %}
+{% block help %}장비 코드를 누르면 상세 정보와 일정이 보입니다. [예약]을 누르면 그 장비로 예약 신청 화면이 열립니다. 표 제목을 누르면 정렬됩니다.{% endblock %}
+{% block content %}
+<form method="get" class="card filters" aria-label="장비 검색">
+  {{ m.keep(['sort', 'dir', 'size']) }}
+  <div class="field"><label for="f-type">종류</label><select id="f-type" name="type">{{ m.options(type_items, request.args.type) }}</select></div>
+  <div class="field"><label for="f-status">상태</label><select id="f-status" name="status">{{ m.status_options(statuses, request.args.status) }}</select></div>
+  <div class="field"><label for="f-key">검색어 (이름·코드)</label><input id="f-key" name="keyword" value="{{ request.args.keyword or '' }}" placeholder="예: ETCH"></div>
+  <div class="buttons"><button class="btn btn-primary">검색</button><a class="btn btn-secondary" href="{{ url_for('equipment') }}">초기화</a></div>
+</form>
+
+{{ m.list_top(res) }}
+<div class="table-wrap"><table class="list">
+  <thead><tr>
+    {{ m.sort_th('코드', 'code', sort, dir) }}{{ m.sort_th('종류', 'type', sort, dir) }}{{ m.sort_th('이름', 'name', sort, dir) }}
+    {{ m.sort_th('위치', 'location', sort, dir) }}{{ m.sort_th('상태', 'status', sort, dir) }}<th>다음 예약</th><th class="act">동작</th>
+  </tr></thead>
+  <tbody>
+  {% for e in res.rows %}
+  <tr>
+    <td data-label="코드" class="strong"><a href="{{ url_for('equipment_detail', code=e.equipment_code) }}">{{ e.equipment_code }}</a></td>
+    <td data-label="종류">{{ e.type_name }}</td><td data-label="이름">{{ e.name }}</td><td data-label="위치">{{ e.location }}</td>
+    <td data-label="상태">{{ m.badge(e.status) }}</td><td data-label="다음 예약" class="nw">{{ e.next_reservation|dt }}</td>
+    <td class="act"><div class="actions">
+      {% if e.status in ('DOWN', 'MAINTENANCE') %}<span class="btn btn-secondary" aria-disabled="true" title="{{ label(e.status) }} 장비는 예약할 수 없습니다">예약</span>
+      {% else %}<a class="btn btn-secondary" href="{{ url_for('reservation_new', code=e.equipment_code) }}">예약</a>{% endif %}
+      <a class="btn btn-secondary" href="{{ url_for('equipment_detail', code=e.equipment_code) }}">상세</a>
+    </div></td>
+  </tr>
+  {% else %}{{ m.empty_row(7, '조건에 맞는 장비가 없습니다.', url_for('equipment')) }}{% endfor %}
+  </tbody>
+</table></div>
+{{ m.pager(res) }}
+{% endblock %}

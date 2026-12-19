@@ -1,0 +1,25 @@
+# 비밀·접속 정보
+.env
+.pgpass
+
+# 파이썬
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# OS·편집기
+.DS_Store
+
+# 백업·제출 묶음·임시 로그
+backup/
+submission/
+logs/tmp/
+*.tmp
+*.log.tmp
+nohup.out
+
+# 프로젝트에는 두되 저장소에는 올리지 않는 작업 파일
+CLAUDE.md
+web_plan.md
+make_submission.sh

@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}홈{% endblock %}
+{% block heading %}{{ user.name }}님 · {{ today.month }}/{{ today.day }} ({{ '월화수목금토일'[today.weekday()] }}){% endblock %}
+{% block action %}
+{% if role == 'OPERATOR' %}<a class="btn btn-primary" href="{{ url_for('reservation_new') }}">새 예약</a>
+{% elif role == 'ENGINEER' %}<a class="btn btn-primary" href="{{ url_for('maintenance_new') }}">수리 등록</a>
+{% else %}<a class="btn btn-primary" href="{{ url_for('reservations', scope='pending') }}">승인 대기 전체</a>{% endif %}
+{% endblock %}
+{% block help %}{% if role == 'OPERATOR' %}오늘·내일 내 예약과 자격입니다. 빈 시간은 [시간표]에서 찾아 바로 신청할 수 있습니다.
+{% elif role == 'ENGINEER' %}진행 중·예정된 수리와 고장 장비입니다. 수리를 등록하면 겹치는 예약이 자동 취소되므로 등록 화면에서 미리 확인하세요.
+{% else %}처리할 일부터 보입니다. [승인]은 바로, [반려]는 사유를 적어야 합니다.{% endif %}{% endblock %}
+{% block content %}
+
+{% if role == 'ADMIN' %}
+<section id="dash-pending">
+  <div class="list-top"><h2 style="margin:0">승인 대기 <span class="badge badge-warn">{{ pending.total or 0 }}건</span></h2>
+    <a href="{{ url_for('reservations', scope='pending') }}">전체 보기</a></div>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th class="num">번호</th><th>장비</th><th>신청자</th><th>예약 시간</th><th>목적</th><th class="act">동작</th></tr></thead>
+    <tbody>{% for r in pending.rows %}<tr>
+      <td data-label="번호" class="num">{{ r.reservation_id }}</td><td data-label="장비" class="strong">{{ r.equipment_code }}</td>
+      <td data-label="신청자">{{ r.name }}</td><td data-label="예약 시간" class="nw">{{ r.start_at|dt }}<span class="sub">~ {{ r.end_at|dt }}</span></td>
+      <td data-label="목적">{{ r.purpose }}</td>
+      <td class="act"><div class="actions">
+        {{ m.post_button(url_for('reservation_approve', rid=r.reservation_id), '승인') }}
+        {{ m.confirm_button(url_for('reservation_reject', rid=r.reservation_id), '반려', '예약 %s 반려할까요?' % josa('#%d' % r.reservation_id, '을를'),
+                            '%s · %s · %s 신청. 반려 사유는 신청자에게 보입니다.' % (r.equipment_code, r.start_at|dt, r.name), '반려 사유') }}
+      </div></td></tr>
+    {% else %}{{ m.empty_row(6, '승인을 기다리는 예약이 없습니다.', None) }}{% endfor %}</tbody>
+  </table></div>
+</section>
+<div class="grid-2">
+  <section id="dash-running">
+    <div class="list-top"><h2 style="margin:0">지금 가동 중인 장비 <span class="badge badge-info">{{ running|length }}대</span></h2><a href="{{ url_for('board') }}">현황판</a></div>
+    <div class="table-wrap"><table class="list">
+      <thead><tr><th>장비</th><th>사용자</th><th>가동 시작</th><th>예약 종료</th></tr></thead>
+      <tbody>{% for b in running %}<tr><td data-label="장비" class="strong"><a href="{{ url_for('equipment_detail', code=b.equipment_code) }}">{{ b.equipment_code }}</a></td>
+        <td data-label="사용자">{{ b.current_user_name or '-' }}</td><td data-label="가동 시작" class="nw">{{ b.started_at|dt }}</td><td data-label="예약 종료" class="nw">{{ b.current_end|dt }}</td></tr>
+      {% else %}{{ m.empty_row(4, '지금 가동 중인 장비가 없습니다.', None) }}{% endfor %}</tbody>
+    </table></div>
+  </section>
+  <section id="dash-expiring">
+    <div class="list-top"><h2 style="margin:0">30일 안에 만료되는 자격 <span class="badge badge-warn">{{ expiring|length }}건</span></h2><a href="{{ url_for('qualifications', expiring=30) }}">전체 보기</a></div>
+    <div class="table-wrap"><table class="list">
+      <thead><tr><th>사용자</th><th>장비 종류</th><th>만료일</th><th class="num">남은 일수</th></tr></thead>
+      <tbody>{% for q in expiring %}<tr class="soon"><td data-label="사용자">{{ q.name }} <span class="sub">{{ q.login_id }}</span></td><td data-label="장비 종류">{{ q.type_name }}</td>
+        <td data-label="만료일" class="nw">{{ q.expires_at }}</td><td data-label="남은 일수" class="num">{{ q.days_left }}</td></tr>
+      {% else %}{{ m.empty_row(4, '30일 안에 만료되는 자격이 없습니다.', None) }}{% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+
+{% elif role == 'ENGINEER' %}
+<section id="dash-maint">
+  <div class="list-top"><h2 style="margin:0">진행 중 · 예정된 수리</h2><a href="{{ url_for('maintenance') }}">전체 보기</a></div>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th class="num">번호</th><th>장비</th><th>유형</th><th>내용</th><th>계획</th><th>상태</th><th class="act">동작</th></tr></thead>
+    <tbody>{% for r in maint %}<tr>
+      <td data-label="번호" class="num">{{ r.maintenance_id }}</td><td data-label="장비" class="strong">{{ r.equipment_code }}</td>
+      <td data-label="유형">{{ MT_TYPE.get(r.maint_type, r.maint_type) }}</td><td data-label="내용">{{ r.description }}</td>
+      <td data-label="계획" class="nw">{{ r.planned_start_at|dt }}<span class="sub">~ {{ r.planned_end_at|dt }}</span></td><td data-label="상태">{{ m.badge(r.status) }}</td>
+      <td class="act"><div class="actions">
+        {% if r.status == 'SCHEDULED' %}{{ m.post_button(url_for('maintenance_begin', mid=r.maintenance_id), '시작') }}
+        {% elif r.status == 'IN_PROGRESS' %}{{ m.post_button(url_for('maintenance_done', mid=r.maintenance_id), '완료') }}{% endif %}
+      </div></td></tr>
+    {% else %}{{ m.empty_row(7, '진행 중이거나 예정된 수리가 없습니다.', None) }}{% endfor %}</tbody>
+  </table></div>
+</section>
+<section id="dash-down">
+  <div class="list-top"><h2 style="margin:0">고장 장비 <span class="badge badge-bad">{{ down|length }}대</span></h2><a href="{{ url_for('equipment', status='DOWN') }}">전체 보기</a></div>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>장비</th><th>종류</th><th>위치</th><th>다음 예약</th><th class="act">동작</th></tr></thead>
+    <tbody>{% for b in down %}<tr><td data-label="장비" class="strong">{{ b.equipment_code }}</td><td data-label="종류">{{ b.type_name }}</td><td data-label="위치">{{ b.location }}</td>
+      <td data-label="다음 예약" class="nw">{{ b.next_start|dt }}</td>
+      <td class="act"><div class="actions"><a class="btn btn-secondary" href="{{ url_for('maintenance_new', code=b.equipment_code) }}">수리 등록</a>
+        <a class="btn btn-secondary" href="{{ url_for('equipment_detail', code=b.equipment_code) }}">상세</a></div></td></tr>
+    {% else %}{{ m.empty_row(5, '고장 장비가 없습니다.', None) }}{% endfor %}</tbody>
+  </table></div>
+</section>
+
+{% else %}
+<section id="dash-mine">
+  <div class="list-top"><h2 style="margin:0">오늘·내일 내 예약</h2><a href="{{ url_for('reservations', scope='mine') }}">전체 보기</a></div>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th class="num">번호</th><th>장비</th><th>예약 시간</th><th>상태</th><th>목적</th><th class="act">동작</th></tr></thead>
+    <tbody>{% for r in mine %}<tr>
+      <td data-label="번호" class="num">{{ r.reservation_id }}</td><td data-label="장비" class="strong">{{ r.equipment_code }}</td>
+      <td data-label="예약 시간" class="nw">{{ r.start_at|dt }}<span class="sub">~ {{ r.end_at|dt }}</span></td>
+      <td data-label="상태">{{ m.badge(r.status) }}</td><td data-label="목적">{{ r.purpose }}</td>
+      <td class="act"><div class="actions">{% if r.status == 'APPROVED' %}<a class="btn btn-secondary" href="{{ url_for('operations') }}">가동</a>{% endif %}</div></td></tr>
+    {% else %}{{ m.empty_row(6, '오늘·내일 예약이 없습니다. [새 예약]이나 [시간표]에서 신청하세요.', None) }}{% endfor %}</tbody>
+  </table></div>
+</section>
+<section id="dash-quals">
+  <div class="list-top"><h2 style="margin:0">내 자격</h2><a href="{{ url_for('qualifications') }}">전체 보기</a></div>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>장비 종류</th><th>취득일</th><th>만료일</th><th class="num">남은 일수</th><th>상태</th></tr></thead>
+    <tbody>{% for q in quals %}{% set soon = q.state == 'VALID' and q.days_left <= 30 %}<tr class="{{ 'soon' if soon }}">
+      <td data-label="장비 종류">{{ q.type_name }}</td><td data-label="취득일" class="nw">{{ q.certified_at }}</td><td data-label="만료일" class="nw">{{ q.expires_at }}</td>
+      <td data-label="남은 일수" class="num">{{ q.days_left }}{% if soon %} <span class="badge badge-warn">곧 만료</span>{% endif %}</td><td data-label="상태">{{ m.badge(q.state) }}</td></tr>
+    {% else %}{{ m.empty_row(5, '등록된 자격이 없습니다. 관리자에게 자격 등록을 요청하세요.', None) }}{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

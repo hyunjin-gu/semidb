@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set type_items = types|map(attribute='type_code')|zip(types|map(attribute='type_name'))|list %}
+{% block title %}예약 시간표{% endblock %}
+{% block heading %}예약 시간표 · {{ day.month }}/{{ day.day }} ({{ '월화수목금토일'[day.weekday()] }}){% endblock %}
+{% block action %}<a class="btn btn-primary" href="{{ url_for('reservation_new') }}">예약 신청</a>{% endblock %}
+{% block help %}흰 칸을 누르면 그 장비·시간이 채워진 신청 화면으로 갑니다. 시간표는 보여 주기만 하고, 신청할 때 겹치는지는 다시 확인합니다.{% endblock %}
+{% block content %}
+<form method="get" class="card filters" aria-label="시간표 날짜·장비 종류">
+  <div class="field"><label for="f-date">날짜</label><input id="f-date" type="date" name="date" value="{{ day }}"></div>
+  <div class="field"><label for="f-type">장비 종류</label><select id="f-type" name="type">{{ m.options(type_items, tcode) }}</select></div>
+  <div class="buttons"><button class="btn btn-primary">보기</button></div>
+  <div class="buttons tt-nav">
+    <a class="btn btn-secondary" href="{{ url_for('timetable', date=prev, type=tcode) }}" aria-label="이전날">‹ 이전날</a>
+    <a class="btn btn-secondary" href="{{ url_for('timetable', date=today, type=tcode) }}" {{ 'aria-current=date' if day == today }}>오늘</a>
+    <a class="btn btn-secondary" href="{{ url_for('timetable', date=next, type=tcode) }}" aria-label="다음날">다음날 ›</a>
+  </div>
+</form>
+<div class="table-wrap"><table class="tt" aria-label="장비별 08:00~22:00 일정, 30분 칸">
+  <thead><tr><th class="tt-eq" scope="col">장비</th>{% for h in hours %}<th colspan="2" scope="col">{{ '%02d' % h }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr class="{{ 'tt-off' if r.reason }}" data-code="{{ r.e.equipment_code }}">
+    <th class="tt-eq" scope="row"><a href="{{ url_for('equipment_detail', code=r.e.equipment_code) }}">{{ r.e.equipment_code }}</a> {{ m.badge(r.e.status) }}
+      {% if r.reason %}<span class="tt-why">{{ r.reason }}</span>{% endif %}</th>
+    {% for c in r.cells %}<td class="slot {{ c.cls }}" title="{{ c.title }}">{% if c.link %}<a href="{{ c.link }}" aria-label="{{ r.e.equipment_code }} {{ c.title }}"></a>{% endif %}</td>{% endfor %}
+  </tr>
+  {% else %}<tr><td colspan="29" class="empty">조건에 맞는 장비가 없습니다. <a href="{{ url_for('timetable', date=day) }}">필터 초기화</a></td></tr>{% endfor %}
+  </tbody>
+</table></div>
+<ul class="legend">
+  <li><i class="sw s-pending"></i>대기</li><li><i class="sw s-approved"></i>승인</li><li><i class="sw s-maint"></i>수리</li>
+  <li><i class="sw s-free"></i>비어 있음 (누르면 신청)</li><li><i class="sw s-off"></i>지난 시간·신청 불가</li>
+</ul>
+{% endblock %}

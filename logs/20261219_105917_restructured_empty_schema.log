@@ -1,0 +1,13 @@
+== 2026-12-19 11:00:58 빈 스키마 semidb_check 에서 schema.sql → seed.sql (README 명령 형식, 접속 정보는 .env)
+sql/schema.sql rc=0 ERROR 0건
+sql/seed.sql rc=0 ERROR 0건
+  app_user                   12
+  equipment_type             5
+  equipment                  12
+  operator_qualification     12
+  reservation                1597
+  operation_log              1432
+  maintenance                37
+  equipment_status_history   2938
+정리: semidb_check 삭제 (남은 스키마 0개)
+public.lab_note 행: 2

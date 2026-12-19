@@ -1,0 +1,83 @@
+{# 화면 공통 부품. 모든 화면에서 {% import '_macros.html' as m with context %} 로 쓴다. #}
+
+{# 상태 배지: 한글 + 색. title에는 내부 코드 #}
+{% macro badge(s) %}{% set v = STATUS.get(s) %}<span class="badge badge-{{ v[1] if v else 'muted' }}" title="{{ s }}">{{ v[0] if v else (s or '-') }}</span>{% endmacro %}
+
+{# 모든 POST 폼에 넣는다: CSRF 토큰 + 끝난 뒤 돌아올 주소 #}
+{% macro hidden(csrf, back=None) %}<input type="hidden" name="csrf_token" value="{{ csrf }}">
+<input type="hidden" name="back" value="{{ back or request.full_path.rstrip('?') }}">{% endmacro %}
+
+{% macro options(items, selected, all='전체') %}
+{% if all %}<option value="">{{ all }}</option>{% endif %}
+{% for v, text in items %}<option value="{{ v }}" {{ 'selected' if v == selected }}>{{ text }}</option>{% endfor %}
+{% endmacro %}
+
+{# 상태 코드 목록 → (코드, 한글) #}
+{% macro status_options(codes, selected) %}<option value="">전체</option>{% for c in codes %}<option value="{{ c }}" {{ 'selected' if c == selected }}>{{ label(c) }}</option>{% endfor %}{% endmacro %}
+
+{# 검색 양식이 바뀌어도 유지할 조회 조건(정렬·개수 등) #}
+{% macro keep(names) %}{% for k in names %}{% if request.args.get(k) %}<input type="hidden" name="{{ k }}" value="{{ request.args.get(k) }}">{% endif %}{% endfor %}{% endmacro %}
+
+{# 30분 단위 시각 선택. 목록에 없는 값(직전 입력)은 그대로 보여 준다 #}
+{% macro time_select(id, name, value, times, label) %}
+<select id="{{ id }}" name="{{ name }}" aria-label="{{ label }}" required>
+  {% if value and value not in times %}<option selected>{{ value }}</option>{% endif %}
+  {% for t in times %}<option {{ 'selected' if t == value }}>{{ t }}</option>{% endfor %}
+</select>
+{% endmacro %}
+
+{# ------------------------------------------------ 목록 공통: 위 / 표 제목 / 빈 결과 / 아래 #}
+{# 표 위 오른쪽: "총 N건 중 a–b" + 한 페이지 개수 선택(바꾸면 1페이지로) #}
+{% macro list_top(res) %}
+<div class="list-top">
+  <div class="count" role="status">{% if res.total %}총 <b>{{ '{:,}'.format(res.total) }}</b>건 중 <b>{{ res.first }}–{{ res.last }}</b>{% else %}총 <b>0</b>건{% endif %}</div>
+  <form method="get" class="size-form">
+    {% for k, v in request.args.items(multi=True) if k not in ('page', 'size') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <label for="page-size">한 페이지</label>
+    <select id="page-size" name="size" data-autosubmit>{% for n in PAGE_SIZES %}<option value="{{ n }}" {{ 'selected' if n == res.size }}>{{ n }}개</option>{% endfor %}</select>
+    <noscript><button class="btn btn-secondary">적용</button></noscript>
+  </form>
+</div>
+{% endmacro %}
+
+{# 누르면 오름/내림이 바뀌는 표 제목. 정렬을 바꾸면 1페이지로 #}
+{% macro sort_th(text, key, sort, dir, cls='') %}
+{% set on = key == sort %}{% set nd = 'desc' if on and dir == 'asc' else 'asc' %}
+<th class="{{ cls }}" {% if on %}aria-sort="{{ 'ascending' if dir == 'asc' else 'descending' }}"{% endif %}><a class="sort" href="{{ page_url(sort=key, dir=nd, page=None) }}" title="{{ text }} {{ '내림차순' if nd == 'desc' else '오름차순' }}으로 정렬">{{ text }}<span class="arrow" aria-hidden="true">{{ ('▲' if dir == 'asc' else '▼') if on else '↕' }}</span></a></th>
+{% endmacro %}
+
+{# 0건일 때 표 안 안내 + 필터 초기화 #}
+{% macro empty_row(cols, text, reset) %}
+<tr><td colspan="{{ cols }}" class="empty">{{ text }}{% if reset and request.args|reject('in', ('size', 'sort', 'dir', 'page', 'scope'))|list %} <a href="{{ reset }}">필터 초기화</a>{% endif %}</td></tr>
+{% endmacro %}
+
+{# 표 바로 아래 가운데: « 처음 ‹ 이전 1 2 [3] 4 5 다음 › 마지막 » — 현재 주변 5개, 끝에서는 비활성 #}
+{% macro _pg(text, target, disabled, aria) %}<li>{% if disabled %}<span class="disabled" aria-disabled="true">{{ text|safe }}</span>{% else %}<a href="{{ page_url(page=target) }}" aria-label="{{ aria }}">{{ text|safe }}</a>{% endif %}</li>{% endmacro %}
+{% macro pager(res) %}
+{% if res.pages > 1 %}
+{% set p, n = res.page, res.pages %}
+{% set lo = [[p - 2, n - 4]|min, 1]|max %}{% set hi = [lo + 4, n]|min %}
+<nav class="pager" aria-label="페이지 이동"><ul>
+  {{ _pg('« <span class="lbl">처음</span>', 1, p <= 1, '첫 페이지') }}
+  {{ _pg('‹ <span class="lbl">이전</span>', p - 1, p <= 1, '이전 페이지') }}
+  {% if lo > 1 %}<li><span class="gap">…</span></li>{% endif %}
+  {% for i in range(lo, hi + 1) %}
+  <li>{% if i == p %}<span class="current" aria-current="page">{{ i }}</span>{% else %}<a href="{{ page_url(page=i) }}" aria-label="{{ i }}페이지">{{ i }}</a>{% endif %}</li>
+  {% endfor %}
+  {% if hi < n %}<li><span class="gap">…</span></li>{% endif %}
+  {{ _pg('<span class="lbl">다음</span> ›', p + 1, p >= n, '다음 페이지') }}
+  {{ _pg('<span class="lbl">마지막</span> »', n, p >= n, '마지막 페이지') }}
+</ul></nav>
+{% endif %}
+{% endmacro %}
+
+{# ------------------------------------------------ 행 동작 버튼 #}
+{# 한 번 클릭으로 바로 실행 (승인·시작·완료 등) #}
+{% macro post_button(action, text, cls='btn-primary', disabled=False) %}
+<form method="post" action="{{ action }}">{{ hidden(csrf) }}<button class="btn {{ cls }}" {{ 'disabled' if disabled }}>{{ text }}</button></form>
+{% endmacro %}
+
+{# 위험 동작(반려·취소·비활성화): 확인 창. reason이 있으면 사유 입력 필수 #}
+{% macro confirm_button(action, text, title, message, reason=None) %}
+<button type="button" class="btn btn-danger" data-confirm data-action="{{ action }}" data-title="{{ title }}" data-message="{{ message }}" data-ok="{{ text }}" {% if reason %}data-reason="{{ reason }}"{% endif %}>{{ text }}</button>
+{% endmacro %}

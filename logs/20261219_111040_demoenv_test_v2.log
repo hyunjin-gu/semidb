@@ -1,0 +1,120 @@
+[TEST-18] DB 제약 — reservation (BR-10)
+PASS  APPROVED인데 승인자 없음 → 거부
+PASS  APPROVED + 승인자·시각 → 허용
+PASS  REJECTED + 처리자·시각 + 사유 → 허용
+PASS  REJECTED인데 사유 없음 → 거부
+PASS  PENDING인데 처리자 있음 → 거부
+PASS  CANCELLED + 취소자 + 사유 → 허용
+PASS  CANCELLED인데 취소자·원인 모두 없음 → 거부
+PASS  CANCELLED인데 사유 없음 → 거부
+PASS  취소되지 않았는데 cancelled_by 있음 → 거부
+[TEST-22] DB 제약 — maintenance 상태·시각, 예정 겹침, 복합 FK (장비 일치)
+PASS  SCHEDULED인데 실제 시작 시각 있음 → 거부
+PASS  IN_PROGRESS인데 실제 시작 시각 없음 → 거부
+PASS  DONE인데 종료 시각 없음 → 거부
+PASS  SCHEDULED 등록 → 허용
+PASS  겹치는 SCHEDULED → 거부(EXCLUDE)
+PASS  맞닿는 SCHEDULED → 허용
+PASS  겹치는 CANCELLED → 허용(예정끼리만 금지)
+PASS  예정과 겹치는 즉시 시작(IN_PROGRESS) → 허용
+PASS  같은 장비 IN_PROGRESS 2건 → 거부
+PASS  같은 장비 유지보수로 자동 취소 기록 → 허용
+PASS  다른 장비 유지보수로 자동 취소 기록 → 거부(복합 FK)
+PASS  취소자와 원인 유지보수 동시 기록 → 거부
+[TEST-20] operator_qualification — 이력(PK)·기간 겹침·QRY-30·QRY-32
+PASS  기존 자격과 겹치는 기간 → 거부(EXCLUDE)
+PASS  만료 다음 날부터 갱신(새 행) → 허용
+PASS  갱신 후에도 과거 자격 행이 남음 (2행)
+PASS  같은 취득일 재등록은 정정(UPSERT), 행 수 그대로
+PASS  QRY-30: 옛 자격 만료일~갱신 취득일에 걸친 기간(11-30~12-01) 허용
+PASS  QRY-30: 두 자격에 걸친 긴 기간 허용
+PASS  QRY-30: 첫 자격 이전으로 벗어나면 거부
+PASS  QRY-30: 마지막 자격 이후로 벗어나면 거부
+PASS  QRY-30: 자격 없는 종류는 거부
+PASS  중간에 공백을 두고 자격 추가 → 허용
+PASS  QRY-30: 자격 사이 공백(2028-12-31~2029-02-01)이 낀 기간은 거부
+PASS  QRY-32: 만료 예정 조회는 더 새로운 자격이 있는 옛 자격을 모두 제외(최신 행만 남음)
+PASS  QRY-32: 전체 조회에는 옛 자격도 이력으로 표시
+[TEST-19] 유지보수 차단 구간 — QRY-09 / QRY-04 (BR-3)
+PASS  지연된 IN_PROGRESS(예정 종료 1시간 전)는 먼 미래 예약도 차단
+PASS  SCHEDULED 구간과 겹치면 차단
+PASS  SCHEDULED 구간 앞은 통과
+PASS  CANCELLED 예정은 차단하지 않음
+PASS  QRY-04: 예정 구간의 ETCH-03 제외, 취소된 예정의 CMP-01은 포함
+PASS  QRY-04: 지연된 진행 중 유지보수 장비(ETCH-01)는 먼 미래에도 제외
+[TEST-22] QRY-22 자동 취소 — 가동 기록이 있는 예약 제외 + 복합 FK 기록
+PASS  QRY-22: 가동 기록이 없는 예약 2건만 취소
+PASS  QRY-22: 가동 중 예약은 APPROVED 그대로
+PASS  QRY-22: 원인 유지보수를 FK 컬럼에 기록(문자열만이 아님)
+PASS  QRY-10: 취소 후에도 남은 겹침(가동 중 예약)을 감지 → 호출 쪽에서 거부
+== 2부: CLI 시나리오 (COMMIT 됨)
+[TEST-18] 반려·취소 구분 (CLI)
+PASS  예약 신청 r1 (ETCH-03 01-12 09~12)
+PASS  예약 신청 r2 (01-12 13~15)
+PASS  r2 승인
+PASS  예약 신청 r3 (01-13)
+PASS  r3 반려
+PASS  반려 → REJECTED + 처리자·시각·사유(접두어 없음), 취소자 없음
+PASS  승인 → APPROVED + reviewed_by·reviewed_at 기록
+PASS  승인된 예약은 반려할 수 없음
+PASS  반려된 예약은 취소할 수 없음
+PASS  예약 신청 r4 (01-14)
+PASS  r4 본인 취소
+PASS  본인 취소 → CANCELLED + cancelled_by=본인, 원인 유지보수 없음
+[TEST-16] 예정 유지보수 등록·자동 취소·차단
+PASS  예정 PM 등록(01-12 08:00, 10시간) → 겹치는 r1·r2 자동 취소
+PASS  예정 등록: SCHEDULED, 실제 시작 NULL, 장비 IDLE, 상태 이력 변화 없음
+PASS  자동 취소된 r1·r2: CANCELLED + cancelled_by_maintenance_id=예정 PM, 취소자 NULL
+PASS  예정 구간에 예약 신청 → 거부(BR-3)
+PASS  equip available: 예정 구간의 ETCH-03 제외
+PASS  겹치는 예정 PM 등록 → 거부
+PASS  거부된 등록은 행을 남기지 않음
+[TEST-21] --fail-at 검증
+PASS  예약 신청 r5 (ETCH-02 01-20)
+PASS  --fail-at cancel(예약 취소 직후 오류) → 전체 ROLLBACK
+PASS  ROLLBACK 후 r5 PENDING 그대로, 유지보수 행 없음
+PASS  잘못된 단계명(after_cancel)은 실행 전에 거부(exit 2)
+[TEST-16] 예정 시작·완료·취소
+PASS  예정 PM 시작(maint begin)
+PASS  begin → IN_PROGRESS + 시작 시각, 장비 MAINTENANCE, 이력 1건 추가
+PASS  이미 시작한 유지보수를 다시 begin → 거부
+PASS  maint done
+PASS  완료 → DONE, 장비 IDLE
+PASS  예정 PM 등록(02-01)
+PASS  예정 유지보수 취소(maint cancel)
+PASS  이미 취소된 예정을 다시 취소 → 거부
+PASS  예정 취소는 이전에 취소된 예약을 되살리지 않음
+PASS  maint history: 계획·실제 시각, 상태(DONE·CANCELLED) 표시
+[TEST-17] 가동 중 예약은 자동 취소하지 않고 유지보수 등록을 거부
+PASS  가동용 예약 r6 (ETCH-02, 지금+10분 ~ +2시간)
+PASS  r6 승인
+PASS  r6 가동 시작 → 장비 RUNNING
+PASS  가동 중 예약과 겹치는 예정 PM 등록 → 거부
+PASS  거부 후 r6 APPROVED·가동 기록 유지, 유지보수 행 없음, 장비 RUNNING
+PASS  가동과 겹치지 않는 예정 PM(내일) 등록은 성공
+PASS  RUNNING 장비에서 maint begin → 거부(BR-4)
+PASS  r6 가동 종료
+PASS  가동 종료 후 maint begin → 성공
+PASS  maint done
+[TEST-20] 자격 이력 (CLI)
+PASS  만료된 op_cho가 LITHO-02 예약 → 거부
+PASS  자격 갱신(새 취득일)
+PASS  갱신 후 자격 2행 (옛 행 보존)
+PASS  기간이 겹치는 자격 등록 → 거부
+PASS  거부 후에도 2행
+PASS  같은 취득일 재등록은 정정
+PASS  정정 후에도 2행
+PASS  qual list --expiring: 갱신된 옛 자격(2026-11-30) 제외
+PASS  갱신 후 op_cho가 LITHO-02 예약 → 성공
+PASS  취득일보다 이른 만료일 → 거부
+
+== TEST 번호별 집계
+TEST-16: 17/17
+TEST-17: 10/10
+TEST-18: 21/21
+TEST-19: 6/6
+TEST-20: 23/23
+TEST-21: 4/4
+TEST-22: 16/16
+합계 97건: 통과 97, 실패 0
+rc=0

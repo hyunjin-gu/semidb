@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}사용자{% endblock %}
+{% block help %}비활성화한 사용자는 바로 로그아웃되고 다시 로그인할 수 없습니다. 기록은 지우지 않습니다.{% endblock %}
+{% block content %}
+<form method="get" class="card filters" aria-label="사용자 검색">
+  {{ m.keep(['size']) }}
+  <div class="field"><label for="f-key">검색어 (아이디·이름·부서)</label><input id="f-key" name="keyword" value="{{ request.args.keyword or '' }}"></div>
+  <div class="field"><label for="f-role">역할</label><select id="f-role" name="role">{{ m.options(roles|zip(roles|map('replace', 'OPERATOR', '작업자')|map('replace', 'ENGINEER', '엔지니어')|map('replace', 'ADMIN', '관리자')), request.args.role) }}</select></div>
+  <div class="buttons"><button class="btn btn-primary">검색</button><a class="btn btn-secondary" href="{{ url_for('users') }}">초기화</a></div>
+</form>
+
+{{ m.list_top(res) }}
+<div class="table-wrap"><table class="list">
+  <thead><tr><th>아이디</th><th>이름</th><th>역할</th><th>부서</th><th>등록일</th><th>상태</th><th class="act">동작</th></tr></thead>
+  <tbody>
+  {% for r in res.rows %}
+  <tr>
+    <td data-label="아이디" class="strong">{{ r.login_id }}</td><td data-label="이름">{{ r.name }}</td><td data-label="역할">{{ ROLE.get(r.role, r.role) }}</td>
+    <td data-label="부서">{{ r.department or '-' }}</td><td data-label="등록일" class="nw">{{ r.created_at|dt }}</td>
+    <td data-label="상태"><span class="badge badge-{{ 'ok' if r.is_active else 'muted' }}">{{ '활성' if r.is_active else '비활성' }}</span></td>
+    <td class="act"><div class="actions">{% if r.is_active and r.user_id != user.user_id %}
+      {{ m.confirm_button(url_for('user_deactivate', login_id=r.login_id), '비활성화', '%s(%s) 계정을 비활성화할까요?' % (r.name, r.login_id),
+                          '바로 로그아웃되고 다시 로그인할 수 없습니다. 화면에서는 되돌릴 수 없습니다.') }}
+    {% endif %}</div></td>
+  </tr>
+  {% else %}{{ m.empty_row(7, '조건에 맞는 사용자가 없습니다.', url_for('users')) }}{% endfor %}
+  </tbody>
+</table></div>
+{{ m.pager(res) }}
+{% endblock %}

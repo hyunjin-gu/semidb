@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}처리할 수 없음{% endblock %}
+{% block content %}
+<div class="alert alert-danger" role="alert">[ERROR] {{ message }}</div>
+<div class="form-buttons"><a href="{{ url_for('home') }}" class="btn btn-primary">처음 화면으로</a></div>
+{% endblock %}

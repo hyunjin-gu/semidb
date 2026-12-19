@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}유지보수{% endblock %}
+{% block action %}{% if role == 'ENGINEER' %}<a class="btn btn-primary" href="{{ url_for('maintenance_new') }}">유지보수 등록</a>{% endif %}{% endblock %}
+{% block help %}진행 중인 것이 맨 위, 다음은 예정입니다.{% if role == 'ENGINEER' %} 예정은 [시작]으로 바로 시작하고, 끝나면 [완료]를 누르세요.{% endif %}{% endblock %}
+{% block content %}
+<form method="get" class="card filters" aria-label="유지보수 검색">
+  {{ m.keep(['size']) }}
+  <div class="field"><label for="f-code">장비</label><select id="f-code" name="code">{{ m.options(codes|zip(codes), request.args.code) }}</select></div>
+  <div class="field"><label for="f-status">상태</label><select id="f-status" name="status">{{ m.status_options(statuses, request.args.status) }}</select></div>
+  <div class="buttons"><button class="btn btn-primary">검색</button><a class="btn btn-secondary" href="{{ url_for('maintenance') }}">초기화</a></div>
+</form>
+
+{{ m.list_top(res) }}
+<div class="table-wrap"><table class="list">
+  <thead><tr><th class="num">번호</th><th>장비</th><th>유형</th><th>내용</th><th>담당</th><th>계획</th><th>실제</th><th>상태</th>{% if role == 'ENGINEER' %}<th class="act">동작</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for r in res.rows %}
+  <tr>
+    <td data-label="번호" class="num">{{ r.maintenance_id }}</td><td data-label="장비" class="strong">{{ r.equipment_code }}</td>
+    <td data-label="유형">{{ MT_TYPE.get(r.maint_type, r.maint_type) }}</td><td data-label="내용">{{ r.description }}</td><td data-label="담당">{{ r.engineer }}</td>
+    <td data-label="계획" class="nw">{{ r.planned_start_at|dt }}<span class="sub">~ {{ r.planned_end_at|dt }}</span></td>
+    <td data-label="실제" class="nw">{% if r.start_at %}{{ r.start_at|dt }}<span class="sub">~ {{ r.end_at|dt if r.end_at else '진행 중' }}</span>{% else %}-{% endif %}</td>
+    <td data-label="상태">{{ m.badge(r.status) }}</td>
+    {% if role == 'ENGINEER' %}
+    <td class="act"><div class="actions">
+      {% if r.status == 'SCHEDULED' %}
+      {{ m.post_button(url_for('maintenance_begin', mid=r.maintenance_id), '시작') }}
+      {{ m.confirm_button(url_for('maintenance_cancel', mid=r.maintenance_id), '예정 취소', '유지보수 #%d 예정을 취소할까요?' % r.maintenance_id,
+                          '%s · %s. 이 예정 때문에 자동 취소된 예약은 되살아나지 않습니다.' % (r.equipment_code, r.planned_start_at|dt)) }}
+      {% elif r.status == 'IN_PROGRESS' %}
+      {{ m.post_button(url_for('maintenance_done', mid=r.maintenance_id), '완료') }}
+      {% endif %}
+    </div></td>
+    {% endif %}
+  </tr>
+  {% else %}{{ m.empty_row(9, '조건에 맞는 유지보수가 없습니다.', url_for('maintenance')) }}{% endfor %}
+  </tbody>
+</table></div>
+{{ m.pager(res) }}
+{% endblock %}

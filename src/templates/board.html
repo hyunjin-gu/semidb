@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set type_items = types|map(attribute='type_code')|zip(types|map(attribute='type_name'))|list %}
+{% block title %}장비 현황판{% endblock %}
+{% block action %}<a class="btn btn-primary" href="{{ url_for('timetable') }}">예약 시간표</a>{% endblock %}
+{% block help %}카드 색: 대기중 초록 · 가동중 파랑 · 수리중 주황 · 고장 빨강. 카드를 누르면 장비 상세(오늘 일정, 상태 이력)로 갑니다.{% endblock %}
+{% block content %}
+<form method="get" class="card filters" aria-label="현황판 장비 종류">
+  <div class="field"><label for="f-type">장비 종류</label><select id="f-type" name="type">{{ m.options(type_items, tcode) }}</select></div>
+  <div class="buttons"><button class="btn btn-primary">보기</button><a class="btn btn-secondary" href="{{ url_for('board') }}">전체</a></div>
+</form>
+<p class="count" role="status">장비 <b>{{ rows|length }}</b>대 ·
+  {% for s in ('IDLE', 'RUNNING', 'MAINTENANCE', 'DOWN') %}{{ label(s) }} <b>{{ rows|selectattr('status', 'equalto', s)|list|length }}</b>{{ ' · ' if not loop.last }}{% endfor %}</p>
+<ul class="board">
+  {% for b in rows %}
+  <li><a class="eq-card st-{{ b.status }}" href="{{ url_for('equipment_detail', code=b.equipment_code) }}" data-code="{{ b.equipment_code }}" data-status="{{ b.status }}">
+    <span class="eq-top"><b class="eq-code">{{ b.equipment_code }}</b>{{ m.badge(b.status) }}</span>
+    <span class="eq-type">{{ b.type_name }} · {{ b.location }}</span>
+    <span class="eq-now">
+      {% if b.status == 'RUNNING' %}사용 중: {{ '나' if b.current_mine else (b.current_user_name or '다른 작업자') }}{% if b.current_end %} (~{{ (b.current_end|dt)[11:] }}){% endif %}
+      {% elif b.status == 'MAINTENANCE' %}수리 중{% if b.maint_end %} (~{{ (b.maint_end|dt)[5:] }} 예정){% endif %}
+      {% elif b.status == 'DOWN' %}고장 — 수리 전에는 예약할 수 없습니다
+      {% elif b.next_start %}다음 예약 {{ (b.next_start|dt)[5:] }} ({{ label(b.next_status) }}{{ ', 내 예약' if b.next_mine }})
+      {% else %}예정된 예약 없음{% endif %}
+    </span>
+  </a></li>
+  {% else %}<li class="help">조건에 맞는 장비가 없습니다. <a href="{{ url_for('board') }}">필터 초기화</a></li>{% endfor %}
+</ul>
+{% endblock %}

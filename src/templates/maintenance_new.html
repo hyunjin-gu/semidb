@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}유지보수 등록{% endblock %}
+{% block back %}<a class="back" href="{{ url_for('maintenance') }}">← 유지보수 목록</a>{% endblock %}
+{% block help %}겹치는 대기·승인 예약은 자동으로 취소됩니다. 이미 가동을 시작한 예약과 겹치면 등록되지 않습니다.{% endblock %}
+{% block content %}
+<form method="post" action="{{ url_for('maintenance_create') }}" class="card form" id="maint-form">{{ m.hidden(csrf) }}
+  <div class="grid">
+    <div class="field full"><span class="label" id="l-mode">시작 방법 <span class="req">*</span></span>
+      <div class="radio-row" role="radiogroup" aria-labelledby="l-mode">
+        <label><input type="radio" name="mode" value="plan" {{ 'checked' if o.mode != 'now' }}> 예정 등록 (나중에 시작)</label>
+        <label><input type="radio" name="mode" value="now" {{ 'checked' if o.mode == 'now' }}> 지금 시작 (장비를 바로 수리중으로)</label>
+      </div></div>
+    <div class="field"><label for="n-code">장비 <span class="req">*</span></label><select id="n-code" name="code" required>{{ m.options(codes|zip(codes), code, '선택하세요') }}</select></div>
+    <div class="field"><label for="n-type">유형 <span class="req">*</span></label><select id="n-type" name="type" required>{% for k in kinds %}<option value="{{ k }}" {{ 'selected' if k == o.type }}>{{ MT_TYPE[k] }} ({{ k }})</option>{% endfor %}</select></div>
+    <div class="field full" id="plan-fields"><span class="label" id="l-start">예정 시작 <span class="req">*</span></span>
+      <div class="pair" role="group" aria-labelledby="l-start" style="max-width:340px">
+        <input type="date" name="start_date" value="{{ s_date }}" min="{{ today }}" aria-label="예정 시작 날짜">
+        {{ m.time_select('n-stime', 'start_time', s_time, times, '예정 시작 시각') }}
+      </div></div>
+    <div class="field"><label for="n-hours">예상 시간 (시간) <span class="req">*</span></label><input id="n-hours" type="number" step="0.5" min="0.5" max="8760" name="hours" value="{{ o.hours }}" required placeholder="예: 2"></div>
+    <div class="field full"><label for="n-desc">내용 <span class="req">*</span></label><input id="n-desc" name="desc" value="{{ o.desc }}" maxlength="300" required placeholder="예: 챔버 정기 세정"></div>
+  </div>
+  <div class="alert alert-info full" id="maint-preview" role="status" aria-live="polite" hidden data-url="{{ url_for('maintenance_preview') }}" style="margin:16px 0 0"></div>
+  <div class="form-buttons"><button class="btn btn-primary" id="maint-submit">예정 등록</button><a class="btn btn-secondary" href="{{ url_for('maintenance') }}">취소</a></div>
+</form>
+{% endblock %}

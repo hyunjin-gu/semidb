@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set codes_ok = eqs|rejectattr('status', 'in', ('DOWN', 'MAINTENANCE'))|map(attribute='equipment_code')|list %}
+{% block title %}예약 신청{% endblock %}
+{% block back %}<a class="back" href="{{ url_for('reservations') }}">← 예약 목록</a>{% endblock %}
+{% block help %}지금 유효한 자격이 있는 장비 종류만 보입니다. 신청하면 관리자 승인 뒤 가동할 수 있습니다. 시간은 30분 단위, 최대 12시간입니다.{% endblock %}
+{% block content %}
+{% if not eqs %}
+<div class="alert alert-info" role="status">지금 유효한 장비 자격이 없어 신청할 수 있는 장비가 없습니다. 관리자에게 자격 등록을 요청하세요.
+  <a href="{{ url_for('qualifications') }}">내 자격 보기</a></div>
+{% elif code and code not in eqs|map(attribute='equipment_code')|list %}
+<div class="alert alert-info" role="status">{{ josa(code, '은는') }} 자격이 없거나 만료된 종류라 목록에 없습니다. 관리자에게 자격 등록을 요청하거나 다른 장비를 고르세요.</div>
+{% endif %}
+{# 선택한 장비의 그날 일정 막대 (static/app.js가 /reservations/schedule JSON으로 그린다). JS가 꺼져 있으면 숨은 채로 두고 양식만 쓴다 #}
+<section class="card sched" id="schedule" hidden data-url="{{ url_for('reservation_schedule') }}" aria-labelledby="sched-title">
+  <div class="sched-head"><h2 id="sched-title">일정</h2><span class="calc" id="sched-note" aria-live="polite"></span></div>
+  <div class="sched-bar" id="sched-bar" role="group" aria-label="선택한 장비의 그날 일정, 08:00부터 22:00까지 30분 칸"></div>
+  <div class="sched-ticks" aria-hidden="true">{% for h in range(8, 23, 2) %}<span>{{ '%02d' % h }}</span>{% endfor %}</div>
+  <ul class="legend">
+    <li><i class="sw s-pending"></i>대기</li><li><i class="sw s-approved"></i>승인</li>
+    <li><i class="sw s-maint"></i>수리</li><li><i class="sw s-free"></i>비어 있음 (누르면 그 시각부터 신청)</li>
+  </ul>
+</section>
+<form method="post" action="{{ url_for('reservation_create') }}" class="card form" id="reserve-form">{{ m.hidden(csrf) }}
+  <div class="grid">
+    <div class="field full"><label for="n-code">장비 <span class="req">*</span></label>
+      <select id="n-code" name="code" required {{ 'disabled' if not eqs }}>
+        <option value="">선택하세요</option>
+        {% for t, group in eqs|groupby('type_name') %}
+        <optgroup label="{{ t }}">
+          {% for e in group %}
+          {% set blocked = e.status in ('DOWN', 'MAINTENANCE') %}
+          <option value="{{ e.equipment_code }}" {{ 'disabled' if blocked }} {{ 'selected' if e.equipment_code == code and not blocked }}>
+            {{ e.equipment_code }} · {{ e.name }} ({{ label(e.status) }}{{ ' — 수리가 끝나야 예약할 수 있습니다' if e.status == 'MAINTENANCE' }}{{ ' — 고장 수리 전에는 예약할 수 없습니다' if e.status == 'DOWN' }})</option>
+          {% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+      <span class="hint">회색으로 흐린 장비는 고장·수리중이라 지금 고를 수 없습니다.</span>
+    </div>
+    <div class="field"><span class="label" id="l-start">시작 <span class="req">*</span></span>
+      <div class="pair" role="group" aria-labelledby="l-start">
+        <input type="date" name="start_date" value="{{ s_date }}" min="{{ today }}" required aria-label="시작 날짜">
+        {{ m.time_select('n-stime', 'start_time', s_time, times, '시작 시각') }}
+      </div></div>
+    <div class="field"><span class="label" id="l-end">종료 <span class="req">*</span></span>
+      <div class="pair" role="group" aria-labelledby="l-end">
+        <input type="date" name="end_date" value="{{ e_date }}" min="{{ today }}" required aria-label="종료 날짜">
+        {{ m.time_select('n-etime', 'end_time', e_time, times, '종료 시각') }}
+      </div></div>
+    <p class="calc full" id="duration" aria-live="polite" style="margin:-6px 0 0"></p>
+    <p class="conflict-msg full" id="conflict" role="alert" hidden></p>
+    <div class="field full"><label for="n-purpose">목적 <span class="req">*</span></label><input id="n-purpose" name="purpose" value="{{ o.purpose }}" maxlength="200" required placeholder="예: 신규 레시피 식각 테스트 (lot A123)"></div>
+  </div>
+  <div class="form-buttons"><button class="btn btn-primary" {{ 'disabled' if not codes_ok }}>신청</button><a class="btn btn-secondary" href="{{ url_for('reservations') }}">취소</a></div>
+</form>
+{% endblock %}

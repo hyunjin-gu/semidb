@@ -1,0 +1,29 @@
+# 장면 4 — 동시 트랜잭션 (터미널 A/B/C에 직접 붙여 넣기)
+# 공통 준비 (각 터미널, 프로젝트 최상위에서): 접속 정보는 .env / PG* 환경변수, D = 실행하는 날의 내일 날짜
+source .venv/bin/activate && set -a && source .env && set +a && source tests/pg_env.sh && D=$(TZ=Asia/Seoul date -d tomorrow +%F) && echo "D=$D"
+
+# ── 각 실험 전 초기화 (아무 터미널) ──
+bash demo/reset.sh
+
+# ── 터미널 C용 대기 확인 질의 ──
+psql -c "SELECT pid, wait_event_type, pg_blocking_pids(pid) AS blocked_by, left(query,40) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid();"
+
+# ══ 4-1 같은 장비·겹치는 시간 예약 (1건만 성공) ══
+# A (먼저 실행, 10초간 잠금 유지)
+EQ_USER=op_kim python src/app.py reserve create ETCH-03 --from "$D 09:00" --to "$D 12:00" --purpose "동시 A" --hold 10
+# B (A 실행 직후)
+EQ_USER=op_han python src/app.py reserve create ETCH-03 --from "$D 10:00" --to "$D 11:00" --purpose "동시 B"
+# C (A 대기 중에 실행: B가 A에 의해 막힌 것을 확인)
+#   위 대기 확인 질의
+# 끝난 뒤 해당 시간대 예약 조회
+EQ_USER=admin python src/app.py reserve list --equip ETCH-03 --from "$D" --to "$D"
+
+# ══ 4-2 유지보수 시작 vs 예약 승인 (잠금 순서: 장비 → 예약) ══
+bash demo/reset.sh
+# A
+EQ_USER=eng_park python src/app.py maint start ETCH-01 --type PM --hours 120 --desc "동시 시연" --hold 10
+# B (A 실행 직후)
+EQ_USER=admin python src/app.py reserve approve 1595
+# C: 대기 확인 질의 (위)
+# 끝난 뒤 1593·1595 상태와 취소 원인 조회
+psql -c "SELECT reservation_id, status, cancel_reason, cancelled_by_maintenance_id FROM reservation WHERE reservation_id IN (1593,1595) ORDER BY 1;"

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}가동 종료{% endblock %}
+{% block back %}<a class="back" href="{{ url_for('operations') }}">← 가동</a>{% endblock %}
+{% block heading %}가동 종료 · 예약 #{{ r.reservation_id }}{% endblock %}
+{% block help %}처리한 웨이퍼 수와 결과를 기록하면 장비가 대기중으로 돌아갑니다.{% endblock %}
+{% block content %}
+<div class="card">
+  <dl class="info">
+    <dt>장비</dt><dd><b>{{ r.equipment_code }}</b> {{ m.badge(r.equipment_status) }}</dd>
+    <dt>예약 시간</dt><dd>{{ r.start_at|dt }} ~ {{ r.end_at|dt }}</dd>
+    <dt>가동 시작</dt><dd>{{ r.started_at|dt }}</dd>
+    <dt>목적</dt><dd>{{ r.purpose }}</dd>
+  </dl>
+</div>
+<form method="post" action="{{ url_for('operation_end', rid=r.reservation_id) }}" class="card form">{{ m.hidden(csrf) }}
+  <div class="grid">
+    <div class="field"><label for="n-w">웨이퍼 수 <span class="req">*</span></label><input id="n-w" type="number" name="wafers" min="0" max="2147483647" value="{{ o.wafers }}" required inputmode="numeric"><span class="hint">0 이상, 실제 처리한 매수</span></div>
+    <div class="field"><span class="label" id="l-res">결과 <span class="req">*</span></span>
+      <div class="radio-row" role="radiogroup" aria-labelledby="l-res">
+        <label><input type="radio" name="result" value="NORMAL" {{ 'checked' if o.result != 'ABORTED' }}> 정상</label>
+        <label><input type="radio" name="result" value="ABORTED" {{ 'checked' if o.result == 'ABORTED' }}> 중단</label>
+      </div></div>
+    <div class="field full"><label for="n-note">비고</label><input id="n-note" name="note" maxlength="200" value="{{ o.note }}" placeholder="중단이면 이유를 적어 주세요"></div>
+  </div>
+  <div class="form-buttons"><button class="btn btn-primary">가동 종료</button><a class="btn btn-secondary" href="{{ url_for('operations') }}">취소</a></div>
+</form>
+{% endblock %}

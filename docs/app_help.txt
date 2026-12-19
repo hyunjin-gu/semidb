@@ -1,0 +1,50 @@
+]633;E;for g in equip qual reserve op maint stats;044aea5c-20d1-4c57-8d88-474ed8208d4f]633;C=== equip
+usage: app.py equip [-h] {list,available,add,set-status} ...
+
+positional arguments:
+  {list,available,add,set-status}
+
+options:
+  -h, --help            show this help message and exit
+=== qual
+usage: app.py qual [-h] {grant,list} ...
+
+positional arguments:
+  {grant,list}
+
+options:
+  -h, --help    show this help message and exit
+=== reserve
+usage: app.py reserve [-h] {create,approve,reject,cancel,list} ...
+
+positional arguments:
+  {create,approve,reject,cancel,list}
+
+options:
+  -h, --help            show this help message and exit
+=== op
+usage: app.py op [-h] {start,end,history} ...
+
+positional arguments:
+  {start,end,history}
+
+options:
+  -h, --help           show this help message and exit
+=== maint
+usage: app.py maint [-h]
+                    {start,schedule,begin,cancel,done,history,status-history}
+                    ...
+
+positional arguments:
+  {start,schedule,begin,cancel,done,history,status-history}
+
+options:
+  -h, --help            show this help message and exit
+=== stats
+usage: app.py stats [-h] {usage,monthly} ...
+
+positional arguments:
+  {usage,monthly}
+
+options:
+  -h, --help       show this help message and exit

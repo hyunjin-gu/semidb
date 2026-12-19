@@ -1,0 +1,128 @@
+
+TERM environment variable not set.
+━━━ 장면 1. 환경 재현 ━━━
+
+▶ 접속 정보는 .env에 분리 (키 이름만 표시, 값은 가림)
+$ sed -E "/^[[:space:]]*(#|$)/d; s/=.*/=(값 가림)/" .env
+  [Enter] 실행 PGHOST=(값 가림)
+PGPORT=(값 가림)
+PGOPTIONS=(값 가림)
+PGUSER=(값 가림)
+PGDATABASE=(값 가림)
+EQ_PASSWORD=(값 가림)
+FLASK_SECRET_KEY=(값 가림)
+WEB_PORT=(값 가림)
+
+▶ schema.sql: 테이블 8개·제약조건·인덱스 생성
+$ psql -f sql/schema.sql
+  [Enter] 실행 DROP TABLE
+psql:sql/schema.sql:13: NOTICE:  extension "btree_gist" already exists, skipping
+CREATE EXTENSION
+psql:sql/schema.sql:15: NOTICE:  extension "pgcrypto" already exists, skipping
+CREATE EXTENSION
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+
+▶ seed.sql: 고정 난수 시드로 같은 가상 데이터 입력
+$ psql -f sql/seed.sql
+  [Enter] 실행 BEGIN
+ setseed 
+---------
+ 
+(1 row)
+
+INSERT 0 12
+INSERT 0 5
+INSERT 0 12
+INSERT 0 12
+INSERT 0 36
+INSERT 0 1592
+INSERT 0 1432
+INSERT 0 2936
+INSERT 0 1
+UPDATE 1
+INSERT 0 1
+UPDATE 1
+INSERT 0 1
+INSERT 0 5
+COMMIT
+ANALYZE
+
+▶ 테이블 목록
+$ psql -c "\dt"
+  [Enter] 실행                  List of relations
+ Schema |           Name           | Type  | Owner  
+--------+--------------------------+-------+--------
+ public | app_user                 | table | <본인 아이디>
+ public | equipment                | table | <본인 아이디>
+ public | equipment_status_history | table | <본인 아이디>
+ public | equipment_type           | table | <본인 아이디>
+ public | lab_note                 | table | <본인 아이디>
+ public | maintenance              | table | <본인 아이디>
+ public | operation_log            | table | <본인 아이디>
+ public | operator_qualification   | table | <본인 아이디>
+ public | reservation              | table | <본인 아이디>
+(9 rows)
+
+▶ 테이블별 행 수
+$ psql -c "SELECT 'app_user' t, count(*) FROM app_user UNION ALL SELECT 'equipment', count(*) FROM equipment UNION ALL SELECT 'equipment_status_history', count(*) FROM equipment_status_history UNION ALL SELECT 'operator_qualification', count(*) FROM operator_qualification UNION ALL SELECT 'reservation', count(*) FROM reservation UNION ALL SELECT 'operation_log', count(*) FROM operation_log UNION ALL SELECT 'maintenance', count(*) FROM maintenance UNION ALL SELECT 'equipment_type', count(*) FROM equipment_type ORDER BY 1"
+  [Enter] 실행             t             | count 
+--------------------------+-------
+ app_user                 |    12
+ equipment                |    12
+ equipment_status_history |  2938
+ equipment_type           |     5
+ maintenance              |    37
+ operation_log            |  1432
+ operator_qualification   |    12
+ reservation              |  1597
+(8 rows)
+
+▶ 정합성 점검 (모든 result가 OK여야 함)
+$ psql -f sql/check.sql
+  [Enter] 실행 SET
+SET
+ check_id |                                             description                                              | violations | result | sample 
+----------+------------------------------------------------------------------------------------------------------+------------+--------+--------
+ C01      | RUNNING 장비 ⇔ 가동 중 기록 정확히 1건 (BR-6, 장비 ID)                                               |          0 | OK     | 
+ C02      | MAINTENANCE 장비 ⇔ 진행 중 유지보수 1건 (BR-4, 장비 ID)                                              |          0 | OK     | 
+ C03      | 장비 현재 상태 = 마지막 상태 이력의 new_status (BR-8, 이력 있는 장비만)                              |          0 | OK     | 
+ C04      | 상태 이력 연결: old_status = 직전 new_status (history_id)                                            |          0 | OK     | 
+ C05      | 수동 변경 외 허용되지 않는 이력 없음: DOWN↔RUNNING·DOWN↔MAINTENANCE 직행 (history_id)                |          0 | OK     | 
+ C06      | 가동 기록은 APPROVED·COMPLETED 예약에만 존재 (reservation_id)                                        |          0 | OK     | 
+ C07      | COMPLETED 예약 ⇔ 종료된 가동 기록 (reservation_id)                                                   |          0 | OK     | 
+ C08      | 가동 중(종료 전) 기록의 예약은 APPROVED (reservation_id)                                             |          0 | OK     | 
+ C09      | 가동 시작 시각이 예약 시작 15분 전 ~ 예약 종료 사이 (BR-6, reservation_id)                           |          0 | OK     | 
+ C10      | 승인·반려 처리자(reviewed_by)는 ADMIN (BR-10, reservation_id)                                        |          0 | OK     | 
+ C11      | 처리 시각이 신청 시각보다 이르지 않음: reviewed_at ≥ created_at (reservation_id)                     |          0 | OK     | 
+ C12      | 직접 취소자(cancelled_by)는 예약 본인 또는 ADMIN (BR-7, reservation_id)                              |          0 | OK     | 
+ C13      | 취소된 예약에는 가동 기록 없음 (BR-7, reservation_id)                                                |          0 | OK     | 
+ C15      | 유지보수 담당자(engineer_id)는 ENGINEER (maintenance_id)                                             |          0 | OK     | 
+ C17      | 같은 장비의 DONE·IN_PROGRESS 유지보수 실제 구간이 서로 겹치지 않음 (maintenance_id)                  |          0 | OK     | 
+ C18      | 대기·승인 예약(가동 기록 없음)이 예정·진행 유지보수 차단 구간과 겹치지 않음 (BR-3·5, reservation_id) |          0 | OK     | 
+ C19      | 가동 시작일에 해당 장비 종류 자격이 유효 (BR-9, reservation_id)                                      |          0 | OK     | 
+ C20      | 자격 등록자(certified_by)는 ADMIN (user_id)                                                          |          0 | OK     | 
+ C21      | 비활성 계정에 진행 중인 대기·승인 예약 없음 (reservation_id)                                         |          0 | OK     | 
+ C22      | 비밀번호가 평문이 아닌 해시로 저장됨 (user_id)                                                       |          0 | OK     | 
+(20 rows)
+
+ equipment | users | reservations | operations | maintenances 
+-----------+-------+--------------+------------+--------------
+        12 |    12 |         1597 |       1432 |           37
+(1 row)
+

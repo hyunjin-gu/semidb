@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}장비 예약{% endblock %} · 반도체 장비 예약·운영</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+{# 모든 화면 같은 틀: 위쪽 메뉴(역할별) → 제목 + 오른쪽 주 버튼 → 안내 메시지 → 본문 #}
+<header class="topbar"><div class="in">
+  <a class="brand" href="{{ url_for('home') }}">장비 예약·운영</a>
+  {% if user %}
+  <nav aria-label="주 메뉴"><ul class="menu">
+    {% for ep, text, _ in menu %}
+    {% set on = request.path.startswith(url_for(ep)) %}
+    <li><a class="{{ 'active' if on }}" {{ 'aria-current=page' if on }} href="{{ url_for(ep) }}">{{ text }}</a></li>
+    {% endfor %}
+  </ul></nav>
+  <form method="post" action="{{ url_for('logout') }}" class="who">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <span>{{ user.name }} · {{ ROLE.get(user.role, user.role) }}</span>
+    <button class="btn btn-secondary">로그아웃</button>
+  </form>
+  {% endif %}
+</div></header>
+<main class="wrap">
+  {% block back %}{% endblock %}
+  <div class="page-head">
+    <h1>{% block heading %}{{ self.title() }}{% endblock %}</h1>
+    <div>{% block action %}{% endblock %}</div>
+  </div>
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}
+  <div class="alert alert-{{ cat }}" role="alert">{{ msg }}</div>
+  {% endfor %}
+  {% set help_text %}{% block help %}{% endblock %}{% endset %}
+  {% if help_text|trim %}<p class="help">{{ help_text }}</p>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+{# 반려·취소·비활성화 등 위험 동작의 확인 창 (static/app.js가 내용을 채운다) #}
+{% if user %}
+<dialog class="confirm" id="confirm-dialog" aria-labelledby="confirm-title">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <input type="hidden" name="back" value="{{ request.full_path.rstrip('?') }}">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-msg"></p>
+    <div class="field" id="confirm-reason-box">
+      <label for="confirm-reason" id="confirm-reason-label">사유</label>
+      <textarea id="confirm-reason" name="reason" maxlength="200"></textarea>
+    </div>
+    <div class="form-buttons">
+      <button class="btn btn-danger" id="confirm-ok">확인</button>
+      <button type="button" class="btn btn-secondary" id="confirm-cancel">닫기</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set type_items = types|map(attribute='type_code')|zip(types|map(attribute='type_name'))|list %}
+{% block title %}자격 등록{% endblock %}
+{% block back %}<a class="back" href="{{ url_for('qualifications') }}">← 자격 목록</a>{% endblock %}
+{% block help %}갱신은 기존 만료일 다음 날 이후를 취득일로 새로 등록합니다. 취득일이 같으면 기존 자격의 만료일을 고칩니다.{% endblock %}
+{% block content %}
+<form method="post" action="{{ url_for('qualification_create') }}" class="card form">{{ m.hidden(csrf) }}
+  <div class="grid">
+    <div class="field"><label for="n-login">사용자 아이디 <span class="req">*</span></label><input id="n-login" name="login" value="{{ o.login or login or '' }}" required placeholder="예: op_kim"></div>
+    <div class="field"><label for="n-type">장비 종류 <span class="req">*</span></label><select id="n-type" name="type" required>{{ m.options(type_items, o.type, '선택하세요') }}</select></div>
+    <div class="field"><label for="n-start">취득일 <span class="req">*</span></label><input id="n-start" type="date" name="start" value="{{ o.start }}" required></div>
+    <div class="field"><label for="n-end">만료일 <span class="req">*</span></label><input id="n-end" type="date" name="end" value="{{ o.end }}" required></div>
+  </div>
+  <div class="form-buttons"><button class="btn btn-primary">등록</button><a class="btn btn-secondary" href="{{ url_for('qualifications') }}">취소</a></div>
+</form>
+{% endblock %}

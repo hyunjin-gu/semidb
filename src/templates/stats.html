@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set type_items = types|map(attribute='type_code')|zip(types|map(attribute='type_name'))|list %}
+{% set q = {'from': lo, 'to': to, 'type': tcode or ''} %}
+{% block title %}통계{% endblock %}
+{% block help %}기간과 장비 종류를 고르고 [조회]를 누르세요. 기본은 최근 90일입니다. 표는 CSV로 내려받을 수 있습니다.{% endblock %}
+{% block content %}
+<form method="get" class="card filters" aria-label="통계 조건">
+  <div class="field"><label for="f-from">시작일</label><input id="f-from" type="date" name="from" value="{{ lo }}" required></div>
+  <div class="field"><label for="f-to">종료일</label><input id="f-to" type="date" name="to" value="{{ to }}" required></div>
+  <div class="field"><label for="f-type">장비 종류</label><select id="f-type" name="type">{{ m.options(type_items, tcode) }}</select></div>
+  <div class="buttons"><button class="btn btn-primary">조회</button><a class="btn btn-secondary" href="{{ url_for('stats') }}">초기화</a></div>
+</form>
+
+<div class="grid-2" style="margin-bottom:16px">
+  <div class="card">
+    <h2 style="font-size:16px;margin:0 0 10px">장비별 가동률 (%)</h2>
+    <div style="position: relative; height: {{ [chart.codes|length * 26 + 50, 160]|max }}px"><canvas id="c-util" role="img" aria-label="장비별 가동률 막대그래프. 값은 아래 표에 있음"></canvas></div>
+  </div>
+  <div class="card">
+    <h2 style="font-size:16px;margin:0 0 10px">월별·종류별 가동 시간 (h)</h2>
+    {% if monthly %}<div style="position: relative; height: 340px"><canvas id="c-month" role="img" aria-label="월별 종류별 가동 시간 막대그래프. 값은 아래 표에 있음"></canvas></div>
+    {% else %}<p class="help">이 기간에 가동 기록이 없습니다.</p>{% endif %}
+  </div>
+</div>
+
+<section>
+  <div class="list-top"><h2 style="font-size:17px;margin:0">장비별 가동률</h2><a class="btn btn-secondary" href="{{ url_for('stats_csv', kind='usage', **q) }}">CSV 내려받기</a></div>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>장비</th><th>종류</th><th class="num">횟수</th><th class="num">웨이퍼</th><th class="num">가동(h)</th><th class="num">유지보수(h)</th><th class="num">가동률(%)</th></tr></thead>
+    <tbody>{% for r in usage %}<tr><td data-label="장비" class="strong">{{ r.equipment_code }}</td><td data-label="종류">{{ r.type_name }}</td><td data-label="횟수" class="num">{{ r.runs }}</td><td data-label="웨이퍼" class="num">{{ '{:,}'.format(r.wafers) }}</td><td data-label="가동(h)" class="num">{{ r.run_hours }}</td><td data-label="유지보수(h)" class="num">{{ r.maint_hours }}</td><td data-label="가동률(%)" class="num">{{ r.utilization_pct }}</td></tr>
+    {% else %}{{ m.empty_row(7, '이 기간에 해당하는 장비가 없습니다.', url_for('stats')) }}{% endfor %}</tbody>
+  </table></div>
+</section>
+<section>
+  <div class="list-top"><h2 style="font-size:17px;margin:0">월별·종류별 사용</h2><a class="btn btn-secondary" href="{{ url_for('stats_csv', kind='monthly', **q) }}">CSV 내려받기</a></div>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>월</th><th>종류</th><th class="num">횟수</th><th class="num">웨이퍼</th><th class="num">가동(h)</th><th class="num">중단</th></tr></thead>
+    <tbody>{% for r in monthly %}<tr><td data-label="월">{{ r.month }}</td><td data-label="종류">{{ r.type_name }}</td><td data-label="횟수" class="num">{{ r.runs }}</td><td data-label="웨이퍼" class="num">{{ '{:,}'.format(r.wafers or 0) }}</td><td data-label="가동(h)" class="num">{{ r.run_hours }}</td><td data-label="중단" class="num">{{ r.aborted }}</td></tr>
+    {% else %}{{ m.empty_row(6, '이 기간에 가동 기록이 없습니다.', url_for('stats')) }}{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='chart.umd.js') }}"></script>
+<script>
+(() => {
+  if (!window.Chart) return;                       // 그래프를 못 그려도 표는 그대로 보인다
+  const d = {{ chart|tojson }};
+  const colors = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+  Chart.defaults.color = '#666666';
+  const grid = { color: '#eeeeee' }, none = { display: false };
+  new Chart(document.getElementById('c-util'), {
+    type: 'bar',
+    data: { labels: d.codes, datasets: [{ label: '가동률(%)', data: d.util, backgroundColor: colors[0], borderRadius: 4, maxBarThickness: 18 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: none },
+               scales: { x: { beginAtZero: true, grid }, y: { grid: none, ticks: { autoSkip: false } } } }
+  });
+  const el = document.getElementById('c-month');
+  if (el) new Chart(el, {
+    type: 'bar',
+    data: { labels: d.months, datasets: d.series.map(s => ({ label: s.label, data: s.data, backgroundColor: colors[s.slot % colors.length], borderRadius: 4, borderColor: '#fff', borderWidth: 1, maxBarThickness: 24 })) },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+               plugins: { legend: { display: d.series.length > 1, position: 'bottom' } },
+               scales: { x: { grid: none }, y: { beginAtZero: true, grid } } }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set type_items = types|map(attribute='type_code')|zip(types|map(attribute='type_name'))|list %}
+{% set o = old_form('equipment_create') %}
+{% block title %}장비 등록{% endblock %}
+{% block back %}<a class="back" href="{{ url_for('equipment') }}">← 장비 목록</a>{% endblock %}
+{% block help %}새 장비는 대기중 상태로 등록되고 바로 예약을 받을 수 있습니다. <span class="req">*</span> 는 필수입니다.{% endblock %}
+{% block content %}
+<form method="post" action="{{ url_for('equipment_create') }}" class="card form">{{ m.hidden(csrf) }}
+  <div class="grid">
+    <div class="field"><label for="n-code">장비 코드 <span class="req">*</span></label><input id="n-code" name="code" value="{{ o.code }}" maxlength="20" required placeholder="예: ETCH-04"><span class="hint">영문 대문자-번호, 다른 장비와 겹치면 안 됩니다</span></div>
+    <div class="field"><label for="n-type">종류 <span class="req">*</span></label><select id="n-type" name="type" required>{{ m.options(type_items, o.type, '선택하세요') }}</select></div>
+    <div class="field full"><label for="n-name">이름 <span class="req">*</span></label><input id="n-name" name="name" value="{{ o.name }}" maxlength="100" required></div>
+    <div class="field"><label for="n-loc">위치 <span class="req">*</span></label><input id="n-loc" name="location" value="{{ o.location }}" maxlength="30" required placeholder="예: FAB1-A구역"></div>
+    <div class="field"><label for="n-inst">설치일 <span class="req">*</span></label><input id="n-inst" type="date" name="installed" value="{{ o.installed }}" required></div>
+  </div>
+  <div class="form-buttons"><button class="btn btn-primary">등록</button><a class="btn btn-secondary" href="{{ url_for('equipment') }}">취소</a></div>
+</form>
+{% endblock %}

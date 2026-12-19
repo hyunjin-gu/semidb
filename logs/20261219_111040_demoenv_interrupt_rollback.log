@@ -1,0 +1,17 @@
+== 1. 잠금을 쥔 채 대기 중 Ctrl-C (SIGINT)
+  [PASS] 중단 전: 장비 행 잠금을 쥐고 있음
+  [PASS] 중단 전: 아직 COMMIT 안 됨(DB에 행 없음)
+    [HOLD] 30초 대기 중 (잠금 유지)…
+    [ABORT] 사용자 중단 — ROLLBACK 완료, 변경 사항 없음
+  [PASS] [ABORT] 메시지 출력
+  [PASS] 종료 코드 130 (실제 130)
+  [PASS] 중단 후: DB에 행 없음
+  [PASS] 중단 후: 장비 행 잠금 해제
+== 2. --fail-at insert (INSERT 직후 강제 예외)
+    [ERROR] RuntimeError: --fail-at insert: 시연용 강제 오류 변경 사항 없음(ROLLBACK)
+  [PASS] [ERROR] … 변경 사항 없음(ROLLBACK) 출력
+  [PASS] 종료 코드 1 (실제 1)
+  [PASS] DB에 행 없음
+  [PASS] 장비 행 잠금 해제
+[PASS] 중단·오류 모두 ROLLBACK, 잠금 해제 확인
+rc=0
