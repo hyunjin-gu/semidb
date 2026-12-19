@@ -16,14 +16,18 @@
     <a class="btn btn-secondary" href="{{ url_for('timetable', date=next, type=tcode) }}" aria-label="다음날">다음날 ›</a>
   </div>
 </form>
-<div class="table-wrap"><table class="tt" aria-label="장비별 08:00~22:00 일정, 30분 칸">
+<div class="tt-wrap"><table class="tt" aria-label="장비별 08:00~22:00 일정, 30분 칸">
   <thead><tr><th class="tt-eq" scope="col">장비</th>{% for h in hours %}<th colspan="2" scope="col">{{ '%02d' % h }}</th>{% endfor %}</tr></thead>
   <tbody>
   {% for r in rows %}
   <tr class="{{ 'tt-off' if r.reason }}" data-code="{{ r.e.equipment_code }}">
     <th class="tt-eq" scope="row"><a href="{{ url_for('equipment_detail', code=r.e.equipment_code) }}">{{ r.e.equipment_code }}</a> {{ m.badge(r.e.status) }}
       {% if r.reason %}<span class="tt-why">{{ r.reason }}</span>{% endif %}</th>
-    {% for c in r.cells %}<td class="slot {{ c.cls }}" title="{{ c.title }}">{% if c.link %}<a href="{{ c.link }}" aria-label="{{ r.e.equipment_code }} {{ c.title }}"></a>{% endif %}</td>{% endfor %}
+    {#- 같은 일정이 이어지는 칸은 data-run(start·mid·end)으로 표시해 CSS가 하나의 가로 막대로 이어 그린다 #}
+    {% for c in r.cells %}{% set occ = c.cls in ('s-pending', 's-approved', 's-maint') %}
+    {%- set ps = occ and loop.previtem is defined and loop.previtem.cls == c.cls and loop.previtem.title == c.title %}
+    {%- set ns = occ and loop.nextitem is defined and loop.nextitem.cls == c.cls and loop.nextitem.title == c.title -%}
+    <td class="slot {{ c.cls }}" title="{{ c.title }}"{% if occ %} data-run="{{ 'mid' if ps and ns else 'start end' if not ps and not ns else 'start' if not ps else 'end' }}"{% endif %}>{% if c.link %}<a href="{{ c.link }}" aria-label="{{ r.e.equipment_code }} {{ c.title }}"></a>{% endif %}</td>{% endfor %}
   </tr>
   {% else %}<tr><td colspan="29" class="empty">조건에 맞는 장비가 없습니다. <a href="{{ url_for('timetable', date=day) }}">필터 초기화</a></td></tr>{% endfor %}
   </tbody>

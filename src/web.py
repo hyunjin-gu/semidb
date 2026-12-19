@@ -131,6 +131,16 @@ def common():
             "PAGE_SIZES": PAGE_SIZES}
 
 
+@app.template_global()
+def asset(filename):
+    """static 파일 주소 + ?v=수정시각 — 파일이 바뀌면 주소가 바뀌어 브라우저가 예전 CSS·JS를 쓰지 않는다."""
+    try:
+        v = int(os.path.getmtime(os.path.join(app.static_folder, filename)))
+    except OSError:
+        v = 0
+    return url_for("static", filename=filename, v=v)
+
+
 @app.template_filter("dt")
 def dt_filter(ts):
     return services.fmt(ts) if ts else "-"

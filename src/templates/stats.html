@@ -42,7 +42,7 @@
 </section>
 {% endblock %}
 {% block scripts %}
-<script src="{{ url_for('static', filename='chart.umd.js') }}"></script>
+<script src="{{ asset('chart.umd.js') }}"></script>
 <script>
 (() => {
   if (!window.Chart) return;                       // 그래프를 못 그려도 표는 그대로 보인다

@@ -171,18 +171,19 @@ dialog.confirm p { margin: 0 0 12px; color: var(--muted); }
 .sched-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .sched-head h2 { font-size: 16px; margin: 0; }
 .sched-bar { display: grid; grid-template-columns: repeat(28, 1fr); height: 34px; border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; background: #fff; }
-.slot { display: block; height: 100%; min-width: 0; margin: 0; padding: 0; border: 0; border-left: 1px solid #edf0f4; border-radius: 0; font: inherit; }
-.slot:first-child { border-left: 0; }
-.slot:nth-child(2n+1) { border-left-color: #d9dee6; }            /* 정시 구분선 */
-button.slot { cursor: pointer; }
-button.slot:hover { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
-button.slot:disabled { cursor: not-allowed; background: #fafbfc; }
+/* 일정 막대 칸(div·button). 반드시 .sched-bar 안으로 한정한다 — 시간표의 <td class="slot">에 닿으면 표가 깨진다 */
+.sched-bar .slot { display: block; height: 100%; min-width: 0; margin: 0; padding: 0; border: 0; border-left: 1px solid #edf0f4; border-radius: 0; font: inherit; }
+.sched-bar .slot:first-child { border-left: 0; }
+.sched-bar .slot:nth-child(2n+1) { border-left-color: #d9dee6; }            /* 정시 구분선 */
+.sched-bar button.slot { cursor: pointer; }
+.sched-bar button.slot:hover { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
+.sched-bar button.slot:disabled { cursor: not-allowed; background: #fafbfc; }
 .s-free { background: #fff; }
 .s-pending { background: #bcd3f7; }                                 /* 대기: 연한 색 */
 .s-approved { background: var(--primary); }                         /* 승인: 진한 색 */
 .s-maint { background: repeating-linear-gradient(135deg, #f2b84b 0 5px, #fff3d9 5px 10px); }   /* 수리: 빗금 */
-.slot.pick { box-shadow: inset 0 -5px 0 #1d2330; }                  /* 지금 고른 시간 */
-.slot.pick.s-free { background: #eef4fd; }
+.sched-bar .slot.pick { box-shadow: inset 0 -5px 0 #1d2330; }       /* 지금 고른 시간 */
+.sched-bar .slot.pick.s-free { background: #eef4fd; }
 .sched-ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 8px 0 0; padding: 0; font-size: 12.5px; color: var(--muted); }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
@@ -206,21 +207,32 @@ tr.soon td { background: #fff8e6; }
 .eq-type { font-size: 13px; color: var(--muted); }
 .eq-now { font-size: 14px; }
 .tt-nav { justify-content: flex-end; }
-table.tt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
-.tt th, .tt td { border-bottom: 1px solid #edf0f4; padding: 0; }
-.tt thead th { background: #f6f7f9; color: var(--muted); font-weight: 600; text-align: left; padding: 6px 0 6px 3px; border-left: 1px solid #d9dee6; font-variant-numeric: tabular-nums; }
-.tt .tt-eq { width: 128px; text-align: left; padding: 6px 8px; background: #fff; font-weight: 600; border-left: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tt thead .tt-eq { background: #f6f7f9; }
-.tt td.slot { height: 34px; border-left: 1px solid #f0f2f5; }
-.tt td.slot:nth-child(2n) { border-left-color: #d9dee6; }        /* 정시 구분선 (첫 열이 장비라 짝수 칸이 정시) */
-.tt td.slot a { display: block; width: 100%; height: 100%; }
-.tt td.s-free a:hover, .tt td.s-free a:focus-visible { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
-.tt td.s-off, .sw.s-off { background: #f1f3f6; }
+/* 예약 시간표: 행 = 장비(왼쪽 이름 칸 고정), 열 = 08:00~22:00 30분 칸 28개. 좁으면 표 전체가 가로로 스크롤된다 */
+.tt-wrap { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+table.tt { width: 100%; min-width: 980px; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 13px; }
+.tt th, .tt td { padding: 0; border-bottom: 1px solid #edf0f4; }
+.tt tbody tr:last-child > * { border-bottom: 0; }
+.tt thead th { height: 30px; padding: 0 0 0 4px; background: #f6f7f9; color: var(--muted); font-weight: 600; text-align: left;
+               border-left: 1px solid #d9dee6; font-variant-numeric: tabular-nums; }
+.tt .tt-eq { position: sticky; left: 0; z-index: 2; width: 140px; padding: 2px 8px; background: #fff; text-align: left; font-weight: 600;
+             line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 0; border-right: 1px solid var(--line-strong); }
+.tt thead .tt-eq { z-index: 3; background: #f6f7f9; }
+.tt .tt-eq .badge { font-size: 11px; padding: 0 6px; }
+.tt .tt-why { display: block; font-size: 11px; font-weight: 600; color: var(--muted); }
 .tt tr.tt-off .tt-eq { color: var(--muted); }
-.tt .tt-why { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); }
-@media (max-width: 900px) {
-  .tt .tt-eq { width: 92px; padding: 4px 6px; font-size: 12px; }
-  .tt .tt-eq .badge { display: none; }
-  .tt thead th { font-size: 11px; padding-left: 1px; }
-  .tt td.slot { height: 30px; }
-}
+.tt td.slot { position: relative; height: 40px; background: #fff; border-left: 1px solid #f0f2f5; }
+.tt td.slot:nth-child(2n) { border-left-color: #d9dee6; }        /* 정시 구분선 (첫 열이 장비라 짝수 칸이 정시) */
+.tt td.slot a { position: absolute; inset: 0; }                  /* 빈칸 전체를 눌러 신청 화면으로 */
+.tt td.s-free a:hover, .tt td.s-free a:focus-visible { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
+.tt td.slot.s-off, .sw.s-off { background: #f1f3f6; }
+/* 예약·수리: 칸 배경 대신 가운데 가로 막대. 같은 일정이 이어지는 칸은 구분선 없이 이어 붙이고 시작·끝만 둥글게 */
+.tt td.slot.s-pending, .tt td.slot.s-approved, .tt td.slot.s-maint { background: #fff; }
+.tt td.slot.s-pending::before, .tt td.slot.s-approved::before, .tt td.slot.s-maint::before {
+  content: ""; position: absolute; top: 9px; bottom: 9px; left: 0; right: 0; pointer-events: none; }
+.tt td.slot.s-pending::before { background: #bcd3f7; box-shadow: inset 0 1px 0 #93b6ee, inset 0 -1px 0 #93b6ee; }   /* 대기: 연한 색 */
+.tt td.slot.s-approved::before { background: var(--primary); }                                                  /* 승인: 진한 색 */
+.tt td.slot.s-maint::before { background: repeating-linear-gradient(135deg, #e5a21f 0 5px, #fff0cc 5px 10px); } /* 수리: 빗금 */
+.tt td.slot[data-run]:not([data-run~="start"]) { border-left-color: transparent; }
+.tt td.slot[data-run~="start"]::before { left: 2px; border-radius: 6px 0 0 6px; }
+.tt td.slot[data-run~="end"]::before { right: 2px; border-radius: 0 6px 6px 0; }
+.tt td.slot[data-run="start end"]::before { border-radius: 6px; }

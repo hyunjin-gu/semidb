@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}장비 예약{% endblock %} · 반도체 장비 예약·운영</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <link rel="stylesheet" href="{{ asset('app.css') }}">
 </head>
 <body>
 {# 모든 화면 같은 틀: 위쪽 메뉴(역할별) → 제목 + 오른쪽 주 버튼 → 안내 메시지 → 본문 #}
@@ -57,7 +57,7 @@
   </form>
 </dialog>
 {% endif %}
-<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script src="{{ asset('app.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
