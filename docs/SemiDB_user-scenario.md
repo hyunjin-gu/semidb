@@ -771,7 +771,7 @@ sequenceDiagram
 | TEST-09 | 잘못된 입력 4종(프로그램 검사) + DB CHECK 직접 위반 | 통과 | `tests/run_spec_tests.py` |
 | TEST-10 | DOWN·유지보수 중 장비 예약 거부, 가용 장비 조회에서 제외 | 통과 | `tests/run_spec_tests.py` |
 | TEST-11 | 권한 없는 명령·잘못된 비밀번호·SQL 인젝션 문자열 | 통과 | `tests/run_spec_tests.py` |
-| TEST-12 | 통계 가동률 검산(ETCH-01 가동 95.4h → 17.3%, 검산 17.3%)과 인덱스 전·후 실행 계획 비교(5개 사례) | 통과 | `tests/run_spec_tests.py` |
+| TEST-12 | 통계(가동률 검산)와 인덱스 전·후 실행 계획 비교 | 통과 | `tests/run_spec_tests.py` |
 | TEST-13 | 자격 없음·만료 예약 거부, 갱신 후 성공, 역순 기간 거부 | 통과 | `tests/run_spec_tests.py` |
 | TEST-14 | 동시성: 같은 자격 동시 등록 → 1행, 나중에 커밋한 값 | 통과 | `tests/run_spec_tests.py` |
 | TEST-15 | 교착 상태 유발·감지·재시도, 같은 순서 잠금은 대기만 발생 | 통과 | `tests/run_spec_tests.py` |
