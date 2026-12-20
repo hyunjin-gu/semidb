@@ -153,7 +153,6 @@ tests/run_all.sh                          # 초기화 + 명세 시험 15건 + �
 EQ_USERS="op_kim op_han" tests/concurrent_reserve.sh 5   # CLI 동시 예약 5건 → 성공 1·실패 4·DB 1행
 psql -f sql/integrity_demo.sql   # 무결성 오류 시연: 23505, 23503, 23514
 tests/reset.sh                            # 언제든 시드 상태로 복원
-bash demo/scene5.sh                       # 중단·롤백 시연: 10초 대기 중에 사람이 직접 Ctrl+C를 눌러야 한다
 ```
 서버 동시 연결은 5개 이하로 유지한다(웹은 waitress 스레드 4개, 요청마다 연결 1개). 시험 결과 로그는 `logs/`. 명세서 Test 시트의 33행은 시험 묶음별 명세 항목 수다. 기존 실행 로그 기준 명세 시험 15건, v2 하위 확인 97건(`TEST-16~22`), 웹 하위 확인 219건(`TEST-23~32`), 환경 설정 하위 확인 21건(`TEST-33`)을 구분한다.
 
