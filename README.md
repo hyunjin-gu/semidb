@@ -64,7 +64,7 @@ psql -v ON_ERROR_STOP=1 -f sql/seed.sql
 
 ## 5. 시연 동영상
 
-[시연 동영상](https://youtu.be/PO1KHzQ73Qk) · [최종 보고서](docs/SemiDB_report.pdf)
+[시연 동영상](https://youtu.be/nO8NvxS_aJ8) · [최종 보고서](docs/SemiDB_report.pdf)
 
 ## 참고: CLI와 전체 시험
 
