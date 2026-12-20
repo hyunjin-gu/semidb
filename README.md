@@ -51,15 +51,83 @@ psql -v ON_ERROR_STOP=1 -f sql/seed.sql
 
 ## 4. 네 가지 시연 실행과 결과 확인
 
+**본인의 제출용 실습 DB에서만 실행한다.** 시연 스크립트와 `demo/reset.sh`는 `sql/schema.sql`과 `sql/seed.sql`을 다시 실행해 DB를 시드 상태로 초기화한다. 모든 명령은 프로젝트 루트에서 실행한다.
 
-시연 스크립트는 초기화를 포함할 수 있으므로 제출용 실습 DB에서만 실행한다. 프로젝트 루트에서 가상환경을 활성화하고 `.env`와 시연 계정을 기존 스크립트 안내대로 설정한다.
+### 공통 준비 (처음 한 번)
 
-| 상황 | 실행 절차 | 확인할 결과 |
+`.env`가 없다면 만들고 값을 채운다.
+
+```
+cp .env.example .env && chmod 600 .env
+```
+
+- 필수: `PGUSER`, `PGDATABASE`, `EQ_PASSWORD`(시연 계정 비밀번호, 위 계정 표 참고)
+- `PGPASSWORD`는 `~/.pgpass`를 쓰면 비워 둔다.
+- DB 서버가 `127.0.0.1:5433`이 아니면 `PGHOST`, `PGPORT`도 채운다.
+
+장면 1·2·4(`scene2.sh`, `scene3.sh`, `scene5.sh`)는 스크립트가 가상환경 활성화와 `.env` 읽기를 직접 하므로 추가 준비가 필요 없다. 각 단계는 명령이 화면에 표시된 뒤 **Enter를 누르면 실행**된다.
+
+### 정상 실행 (신청 → 승인 → 가동 시작 → 종료)
+
+```
+bash demo/scene2.sh
+```
+
+확인할 결과: 마지막 단계의 조회에서 예약 상태 `COMPLETED`, ETCH-02 `IDLE`, 가동 기록 1건(웨이퍼 25장, 결과 `NORMAL`)이 보이고, 실행 전과 비교해 `reservation`·`operation_log`·`equipment_status_history`의 행 수가 늘어난다.
+
+### 잘못된 입력
+
+```
+bash demo/scene3.sh
+```
+
+확인할 결과: 아래 8건이 모두 거부되고, 마지막 `reservation` 행 수가 실행 전과 같다.
+
+- 앱 입력 검증: 종료 시각이 시작보다 빠름, 고장(DOWN) 장비 PVD-02 예약, 자격 없는 `op_jung`의 PVD-01 예약, SQL 인젝션 문자열 검색(0건)
+- DB 제약 위반(psql 직접 실행): `ex_reservation_no_overlap`(겹치는 예약), `fk_reservation_cancel_maintenance`, `ck_reservation_cancel_actor`, `ck_reservation_review`
+
+### 동시 트랜잭션
+
+터미널 3개(A, B, C)를 열고 **각 터미널에서** 다음을 실행한다.
+
+```
+source .venv/bin/activate && set -a && source .env && set +a && source tests/pg_env.sh && D=$(TZ=Asia/Seoul date -d tomorrow +%F) && echo "D=$D"
+```
+
+터미널 A에서만 초기화를 한 번 실행한다.
+
+```
+bash demo/reset.sh
+```
+
+| 순서 | 터미널 | 명령 |
 |---|---|---|
-| 정상 | `bash demo/scene2.sh` | 마지막 psql 조회에서 예약 `COMPLETED`, 장비 `IDLE`, 가동 기록 확인 |
-| 잘못된 입력 | `bash demo/scene3.sh` | 직접 변경 시 제약 위반과 최종 조회 확인 |
-| 동시 요청 | `demo/scene4_commands.txt`의 공통 준비를 A/B 두 터미널에서 적용하고 초기화는 한 번만 수행한 뒤, 4-1의 A/B 명령을 표시된 터미널에서 순서대로 실행, 마지막 목록 조회 | 같은 시간대에 대기·승인 예약 1행 |
-| 실행 중 중단 | `bash demo/scene5.sh`의 대기 중 Ctrl+C | 마지막 전후 상태 조회를 비교해 변경이 남지 않았는지 확인. 영상 장면 5는 강제 종료 후 별도 조회한 결과로, Ctrl+C 절차와 종료 방식이 다르다 |
+| 1 | A | `EQ_USER=op_kim python src/app.py reserve create ETCH-03 --from "$D 09:00" --to "$D 12:00" --purpose "동시 A" --hold 10` |
+| 2 | B (A 실행 직후) | `EQ_USER=op_han python src/app.py reserve create ETCH-03 --from "$D 10:00" --to "$D 11:00" --purpose "동시 B"` |
+| 3 | C (A가 10초 대기하는 동안) | `psql -c "SELECT pid, wait_event_type, pg_blocking_pids(pid) AS blocked_by, left(query,40) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid();"` |
+| 4 | 아무 터미널 (둘 다 끝난 뒤) | `EQ_USER=admin python src/app.py reserve list --equip ETCH-03 --from "$D" --to "$D"` |
+
+확인할 결과: A는 승인 대기로 접수되고, B는 A가 커밋한 뒤 겹침을 확인하고 롤백되어 거부된다. 3번 조회에서 B가 A에게 막혀 대기 중인 것이 보이고, 4번 목록에는 해당 시간대 예약이 1행만 있다.
+
+자동 반복 검증은 다음 명령으로 한다. `[PASS]`가 나오면 성공 1건·DB 1행이다.
+
+```
+EQ_USERS="op_kim op_han" tests/concurrent_reserve.sh 5
+```
+
+유지보수 시작과 예약 승인이 동시에 일어나는 경우는 `demo/scene4_commands.txt`의 4-2에 있다.
+
+### 실행 중 중단과 롤백
+
+```
+bash demo/scene5.sh
+```
+
+1. 실행 전 상태 조회 후 Enter를 누르면 유지보수 등록 명령이 시작되고, COMMIT 전에 10초간 대기한다.
+2. 화면에 "지금 Ctrl+C를 누르세요"가 나오면 **대기 중에 Ctrl+C**를 누른다. 스크립트가 같은 조회를 다시 실행한다.
+3. 이어서 같은 명령을 백그라운드로 실행하고 3초 뒤 `kill -9`로 강제 종료한 뒤, 같은 조회를 한 번 더 실행한다.
+
+확인할 결과: 실행 전, Ctrl+C 후, `kill -9` 후의 세 조회가 모두 같다(ETCH-01 상태, 1593·1595 예약 상태, `maintenance_rows`가 동일).
 
 ## 5. 시연 동영상
 
