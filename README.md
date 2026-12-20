@@ -156,7 +156,5 @@ tests/reset.sh                            # 언제든 시드 상태로 복원
 ```
 서버 동시 연결은 5개 이하로 유지한다(웹은 waitress 스레드 4개, 요청마다 연결 1개). 시험 결과 로그는 `logs/`. 명세서 Test 시트의 33행은 시험 묶음별 명세 항목 수다. 기존 실행 로그 기준 명세 시험 15건, v2 하위 확인 97건(`TEST-16~22`), 웹 하위 확인 219건(`TEST-23~32`), 환경 설정 하위 확인 21건(`TEST-33`)을 구분한다.
 
-### 제출 파일 만들기
-`./make_submission.sh` → `submission/semidb_<시각>.zip`. 필수 파일(web.py, services.py, templates/, tests/test_web.py, sql/integrity_demo.sql …)이 들어갔는지, `.env`·`.pgpass`가 빠졌는지 검사하고 결과를 출력한다. 정적 파일은 `src/static/`에서 확인할 수 있다.
 
 
