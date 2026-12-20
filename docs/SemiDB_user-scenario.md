@@ -594,19 +594,19 @@ ERD(semidb/docs/SemiDB_erd.pdf)의 테이블 8개입니다. 컬럼별 상세는 
 | `ex_qualification_no_overlap` (GiST, EXCLUDE가 생성) | operator_qualification(user_id, type_code, daterange(certified_at, expires_at)) | QRY-31 | 같은 사용자·종류의 자격 기간 겹침 금지 |
 | `idx_qualification_expires` | operator_qualification(expires_at) | QRY-32 | 만료 예정 자격 조회 |
 
-**실행 계획 측정 결과** (TEST-12, 2026-12-16 23:40 실행)
+**실행 계획 측정 결과** (TEST-12, 2026-12-19 20:19 KST `tests/run_all.sh` 실행)
 
 - 환경: 서버 PostgreSQL 16.14(<서버주소>:<포트>), `tests/seed_perf.sql`로 예약·가동 이력 각 100,000행 추가(예약 총 101,597행), `tests/explain_compare.sql` — 인덱스를 `DROP`한 트랜잭션 안에서 `EXPLAIN (ANALYZE, BUFFERS)` 후 `ROLLBACK`(전), 정상 상태에서 같은 질의(후).
 - 각 사례를 **1회씩** 실행한 값이다. 계획에 적었던 "5회 중앙값" 측정은 하지 않았으므로 시간은 대략적인 비교로만 본다. 측정 후 `seed_perf.sql`의 `cleanup`으로 PERF 행을 지웠다.
 - 스캔 열에는 실행 계획에 나타난 테이블·인덱스 접근 방식만 적었다(작은 테이블 `equipment`·`app_user`의 Seq Scan 포함).
 
-| 사례 | 전 (인덱스 없음) | 시간 | 후 (인덱스 있음) | 시간 |
-|---|---|---|---|---|
-| 사례 1. 장비별 예약 현황 (QRY-16) | Seq Scan on equipment, Seq Scan on reservation | 7.598 ms | Seq Scan on equipment, Bitmap Index Scan on idx_reservation_equipment_start | 0.209 ms |
-| 사례 2. 사용자별 예약 내역 | Seq Scan on app_user, Seq Scan on reservation | 8.997 ms | Seq Scan on app_user, Index Scan using idx_reservation_user_start | 0.060 ms |
-| 사례 3. 승인 대기 목록 (부분 인덱스) | Bitmap Index Scan on ex_reservation_no_overlap | 0.571 ms | Index Scan using idx_reservation_pending | 0.029 ms |
-| 사례 4. 월별·장비 종류별 통계 (QRY-28) | Seq Scan on reservation, Seq Scan on operation_log, Seq Scan on equipment, Seq Scan on equipment_type | 27.782 ms | Seq Scan on reservation, Index Scan using idx_operation_started_at, Seq Scan on equipment, Seq Scan on equipment_type | 21.087 ms |
-| 사례 5. 예약 시간 겹침 확인 (QRY-10) | Seq Scan on equipment, Bitmap Index Scan on idx_reservation_equipment_start | 2.508 ms | Index Scan using ex_reservation_no_overlap, Seq Scan on equipment | 0.060 ms |
+| 사례 | 비교한 인덱스 | 전 (해당 인덱스 제거) | 시간 | 후 (인덱스 있음) | 시간 |
+|---|---|---|---|---|---|
+| 사례 1. 장비별 예약 현황 (QRY-16) | idx_reservation_equipment_start | Seq Scan on equipment, Seq Scan on reservation | 7.264 ms | Seq Scan on equipment, Bitmap Index Scan on idx_reservation_equipment_start | 0.202 ms |
+| 사례 2. 사용자별 예약 내역 | idx_reservation_user_start | Seq Scan on app_user, Seq Scan on reservation | 8.285 ms | Seq Scan on app_user, Index Scan using idx_reservation_user_start | 0.057 ms |
+| 사례 3. 승인 대기 목록 (부분 인덱스) | idx_reservation_pending | Bitmap Index Scan on ex_reservation_no_overlap | 0.612 ms | Index Scan using idx_reservation_pending | 0.023 ms |
+| 사례 4. 월별·장비 종류별 통계 (QRY-28) | idx_operation_started_at | Seq Scan on reservation, Seq Scan on operation_log, Seq Scan on equipment, Seq Scan on equipment_type | 26.441 ms | Seq Scan on reservation, Index Scan using idx_operation_started_at, Seq Scan on equipment, Seq Scan on equipment_type | 21.426 ms |
+| 사례 5. 예약 시간 겹침 확인 (QRY-10) | ex_reservation_no_overlap | Seq Scan on equipment, Bitmap Index Scan on idx_reservation_equipment_start | 2.613 ms | Index Scan using ex_reservation_no_overlap, Seq Scan on equipment | 0.060 ms |
 
 - 사례 4(월별 통계)는 이 질의가 기간 안의 가동 기록 전부를 읽는 집계라 인덱스를 써도 시간이 크게 줄지 않았다.
 - 시드(예약 1,597행)만 있을 때의 확인 예: QRY-10 → `Index Scan using ex_reservation_no_overlap`, QRY-16 → `idx_reservation_user_start`, QRY-28 → `idx_operation_started_at`.
@@ -771,7 +771,7 @@ sequenceDiagram
 | TEST-09 | 잘못된 입력 4종(프로그램 검사) + DB CHECK 직접 위반 | 통과 | `tests/run_spec_tests.py` |
 | TEST-10 | DOWN·유지보수 중 장비 예약 거부, 가용 장비 조회에서 제외 | 통과 | `tests/run_spec_tests.py` |
 | TEST-11 | 권한 없는 명령·잘못된 비밀번호·SQL 인젝션 문자열 | 통과 | `tests/run_spec_tests.py` |
-| TEST-12 | 통계(가동률 검산)와 인덱스 전·후 실행 계획 비교 | 통과 | `tests/run_spec_tests.py` |
+| TEST-12 | 통계 가동률 검산(ETCH-01 가동 95.4h → 17.3%, 검산 17.3%)과 인덱스 전·후 실행 계획 비교(5개 사례) | 통과 | `tests/run_spec_tests.py` |
 | TEST-13 | 자격 없음·만료 예약 거부, 갱신 후 성공, 역순 기간 거부 | 통과 | `tests/run_spec_tests.py` |
 | TEST-14 | 동시성: 같은 자격 동시 등록 → 1행, 나중에 커밋한 값 | 통과 | `tests/run_spec_tests.py` |
 | TEST-15 | 교착 상태 유발·감지·재시도, 같은 순서 잠금은 대기만 발생 | 통과 | `tests/run_spec_tests.py` |
