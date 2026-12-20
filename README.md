@@ -33,6 +33,13 @@ export PGHOST PGPORT PGUSER PGDATABASE PGPASSWORD
 psql -v ON_ERROR_STOP=1 -f sql/schema.sql && \
 psql -v ON_ERROR_STOP=1 -f sql/seed.sql
 ```
+스키마·시드 입력과 결과 확인을 한 번에 보려면(시연 영상 장면 1) 다음을 실행한다. 스키마를 다시 실행하므로 기존 데이터가 초기화된다.
+
+```
+bash demo/scene1.sh
+```
+
+확인할 결과: 테이블 8개 생성, 테이블별 행 수 조회, 마지막 정합성 점검(`sql/check.sql`)의 모든 `result`가 `OK`.
 
 ### 웹 설정 → 프로그램 실행
 
