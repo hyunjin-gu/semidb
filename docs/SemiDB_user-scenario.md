@@ -614,7 +614,7 @@ ERD(semidb/docs/SemiDB_erd.pdf)의 테이블 8개입니다. 컬럼별 상세는 
 ### 4.5 실행 환경과 초기화 절차
 
 - PostgreSQL 버전: 16 (서버 16.14; 확장 `btree_gist`, `pgcrypto` — 둘 다 PostgreSQL 13부터 trusted 확장이라 DB 소유자 권한으로 설치 가능)
-- Python 3.12, `pip install -r requirements.txt` (`psycopg[binary]`). 문서 갱신용 `openpyxl`은 이 가상환경에만 따로 설치했고 `requirements.txt`에는 넣지 않았다.
+- Python 3.12, Flask 3.1.3, psycopg 3.3.10 (`python3 -m venv .venv && .venv/bin/pip install -r src/requirements.txt`). 문서 갱신용 `openpyxl`은 이 가상환경에만 따로 설치했고 `requirements.txt`에는 넣지 않았다.
 - 접속: 서버 `<서버주소>`, 포트 `<포트>`, 사용자·DB 이름 = `<본인 아이디>`. 다른 DB는 만들지 않고 본인 DB 안의 테이블 8개만 쓴다. 주소·포트·아이디는 `.env`(`.env.example` 참고: PGHOST·PGPORT·PGUSER·PGDATABASE)나 같은 이름의 환경변수로 주고, 비밀번호는 소스에 넣지 않고 `~/.pgpass`(chmod 600)에 둔다:
   ```
   <서버주소>:<포트>:<DB 이름>:<사용자>:<비밀번호>
@@ -623,12 +623,12 @@ ERD(semidb/docs/SemiDB_erd.pdf)의 테이블 8개입니다. 컬럼별 상세는 
   ```bash
   export EQ_USER=op_kim EQ_PASSWORD=pass1234
   ```
-- 연결은 프로그램 한 번 실행에 1개만 열고(연결 풀 없음) 시간대는 접속 시 `Asia/Seoul`로 설정한다.
+- 연결은 명령줄은 프로그램 한 번 실행에 1개, 웹은 요청마다 1개만 열고(연결 풀 없음, 웹은 waitress 스레드 4개) 시간대는 접속 시 `Asia/Seoul`로 설정한다.
 - 스키마 생성: `psql -h <서버주소> -p <포트> -U <본인 아이디> -d <본인 아이디> -v ON_ERROR_STOP=1 -f sql/schema.sql` (DBeaver에서는 SQL 편집기로 파일을 열고 "스크립트 실행" Alt+X)
 - 초기 데이터 입력: `psql -h <서버주소> -p <포트> -U <본인 아이디> -d <본인 아이디> -v ON_ERROR_STOP=1 -f sql/seed.sql` (난수 시드 고정 → 매번 같은 데이터)
-- 프로그램 실행: `python src/app.py --help`
-- 테스트: `python tests/run_spec_tests.py`(TEST-01~15), `python tests/test_v2.py`(TEST-16~22), `bash tests/concurrent_reserve.sh`, `bash tests/interrupt_rollback.sh`
-- 재실행: `schema.sql`이 8개 테이블을 지우고 다시 만들므로(스키마에 없는 테이블은 건드리지 않음) 두 스크립트를 다시 실행하면 처음 상태로 돌아간다. 테스트 스크립트 중 `run_spec_tests.py`·`test_v2.py`는 데이터를 COMMIT하므로 끝난 뒤 이 두 스크립트로 초기화한다(`run_spec_tests.py`는 스스로 초기화한다).
+- 프로그램 실행: 명령줄 `python src/app.py --help`, 웹은 `.venv/bin/python src/web.py` (웹 설정·접속과 시연 실행 명령은 README.md의 3·4번 항목)
+- 테스트: `tests/run_all.sh`(TEST-01~15 + 정합성 점검), `python tests/test_v2.py`(TEST-16~22), `python tests/test_web.py`(TEST-23~32), `python tests/test_env.py`(TEST-33), `bash tests/concurrent_reserve.sh`, 중단·롤백 시연 `bash demo/scene5.sh`
+- 재실행: `schema.sql`이 8개 테이블을 지우고 다시 만들므로(스키마에 없는 테이블은 건드리지 않음) 두 스크립트를 다시 실행하면 처음 상태로 돌아간다. 테스트 스크립트 중 `run_spec_tests.py`·`test_v2.py`는 데이터를 COMMIT하므로 끝난 뒤 이 두 스크립트로 초기화한다(`run_spec_tests.py`는 스스로 초기화한다). tests/reset.sh로도 시드 상태로 복원할 수 있다.
 
 ### 4.6 UML 다이어그램
 
@@ -671,7 +671,7 @@ flowchart LR
     UC2 -. "«include»" .-> UC0
 ```
 
-> Mermaid에는 UML 유스케이스 전용 문법이 없어 flowchart로 그렸습니다. 둥근 상자가 유스케이스, 점선이 «include» 관계입니다. (유지보수 등록에는 항상 겹치는 예약 자동 취소가, 예약 신청과 가동 시작에는 항상 장비 사용 자격 확인이 포함되며, 모든 기능은 로그인이 전제입니다. 그림이 복잡해지지 않도록 로그인 include는 예약 신청 하나만 표시했습니다.)
+> Mermaid에는 UML 유스케이스 전용 문법이 없어 flowchart로 그렸습니다. > 보고서의 유스케이스 그림은 같은 기능을 연구원(작업자)·점검 담당자(설비 엔지니어)·운영 담당자(관리자)로 표기한 간략판이다. 둥근 상자가 유스케이스, 점선이 «include» 관계입니다. (유지보수 등록에는 항상 겹치는 예약 자동 취소가, 예약 신청과 가동 시작에는 항상 장비 사용 자격 확인이 포함되며, 모든 기능은 로그인이 전제입니다. 그림이 복잡해지지 않도록 로그인 include는 예약 신청 하나만 표시했습니다.)
 
 #### 4.6.2 시퀀스 다이어그램 ① — 예약 신청과 동시 요청 (SC-01, SC-02)
 
@@ -756,7 +756,7 @@ sequenceDiagram
 | 예정 유지보수 | 예정 등록·차단·시작·취소, 가동 중 예약 보호, 지연된 유지보수 | TEST-16, 17, 19, 22 |
 | 성능 | 대용량 데이터에서 인덱스 전후 실행 계획·시간 비교 | TEST-12 |
 
-**검증 결과** (최종 실행: 2026-12-19 20:10 KST — TEST-01~15·정합성 점검 check.sql 20/20 `tests/run_all.sh`(2026-12-19 20:19 KST, `logs/20261219_111909_specfix_run_all.log`, `docs/results/20261219_111910_test_log.txt`), TEST-16~22 `tests/test_v2.py` 97/97, TEST-23~32 `tests/test_web.py` 219/219, TEST-33 `tests/test_env.py` 21/21, 그 밖의 로그 `logs/20261219_111040_demoenv_*`; 서버 PostgreSQL 16.14)
+**검증 결과** (최종 실행: 2026-12-19 20:10~20:19 KST — TEST-01~15·정합성 점검 check.sql 20/20 `tests/run_all.sh`(2026-12-19 20:19 KST, `logs/20261219_111909_specfix_run_all.log`, `docs/results/20261219_111910_test_log.txt`), TEST-16~22 `tests/test_v2.py` 97/97, TEST-23~32 `tests/test_web.py` 219/219, TEST-33 `tests/test_env.py` 21/21, 그 밖의 로그 `logs/20261219_111040_demoenv_*`; 서버 PostgreSQL 16.14)
 
 | 테스트 | 내용 | 결과 | 실행 도구 |
 |---|---|---|---|
@@ -801,18 +801,16 @@ sequenceDiagram
 - TEST-02·05·14는 터미널 두 개 대신 두 프로세스를 1초 간격으로 띄워 같은 상황을 만들었다. TEST-15는 DBeaver 수동 실험(`sql/deadlock_demo.sql`) 대신 psycopg 연결 2개로 같은 절차를 자동 실행했고, ④(재시도)는 첫 시도에 서버가 `ERRCODE 40P01` 예외를 내도록 해 재시도 로그를 확인했다.
 - TEST-12의 실행 계획 비교는 사례당 1회 측정이다(4.4절).
 - TEST-09·13의 "역순 기간"은 프로그램 검사가 먼저 거부하므로, 제약조건 이름(`ck_reservation_time`, `ck_reservation_max_duration`, `ck_qualification_period`)은 프로그램 검사를 우회한 직접 INSERT로 확인했다.
-- 화면 캡처는 첨부하지 않았고, 실행 결과 텍스트를 위 JSON 파일에 남겼다.
+- 시험 결과 화면 캡처는 첨부하지 않고 실행 결과 텍스트를 위 JSON 파일에 남겼다. 웹 화면 예시는 1장의 그림을 참고한다.
 
 ## 5. 역할 분담
 
 | 팀원 | 담당 |
-|---|---|
-| {이름} (1인 팀) | 전체: 요구사항 분석(REQ-01~16), ERD·정규화, 스키마·시드(`schema.sql`, `seed.sql`), 응용 프로그램(FUNC-01~24), 테스트(TEST-01~22), 문서 작성 |
+|---|--|
+| {본인} (1인 팀) | 전체: 요구사항 분석(REQ-01~16), ERD·정규화, 스키마·시드(`schema.sql`, `seed.sql`), 응용 프로그램(FUNC-01~24), 테스트(TEST-01~22), 문서 작성 |
 
 ## 6. 기타 메모
 
 - 시연 시각에 따라 시드의 미래 예약(12-21~22) 날짜가 지나면 `seed.sql`의 해당 날짜만 바꾸면 된다.
 - `--hold`, `--fail-at` 옵션은 시연·테스트 전용이며 기본값은 꺼져 있다. `--fail-at`의 단계명은 명령마다 정해져 있고(`app.py`의 `FAIL_STEPS`) 모르는 단계명은 실행 전에 거부한다.
-- 설계 변경(v2) 전 데이터는 `backup/pre_redesign_20261216_142317.dump`에 보관했다. 이 파일은 제출물이 아니라 로컬 백업이다.
-- `lab_note` 테이블은 이 프로젝트의 스키마에 없는 테이블로, 이 문서의 테이블 8개에 포함하지 않는다.
 - 명령줄(src/app.py)과 Flask 웹(src/web.py)이 같은 업무 로직을 쓴다.
